@@ -51,6 +51,22 @@ for (const [i, id] of ids.slice(0, 4).entries()) {
   await run('lead.activity', { id, kind: 'Communication', remark: 'Discussed requirement and MOQ', stage: stages[i],
     followup: new Date(now + (i - 1) * 86_400_000).toISOString() });
 }
+// Masters, a customer and two estimates
+const salesId = created.find((u) => u.email === 'riya@demo.test')!.id;
+const { id: bottle } = await run('packaging.add', { name: '60cc HDPE bottle', kind: 'Bottle' });
+const { id: amber } = await run('packaging.add', { name: '500 mL amber PET', kind: 'Bottle' });
+const { id: carton } = await run('packaging.add', { name: 'Printed mono carton', kind: 'Box' });
+const { id: ashwa } = await run('product.add', { category: 'Capsule', name: 'Ashwagandha', strengthMg: '500', packingSize: '60', bottle, boxType: 'Paper Box', box: carton });
+const { id: giloy } = await run('product.add', { category: 'Juice', name: 'Giloy', packingSize: '500', bottle: amber, boxType: 'No box' });
+await run('price.set', { product: ashwa, bottle, box: carton, from: '1', floor: '95', suggested: '110' });
+await run('price.set', { product: ashwa, bottle, box: carton, from: '1000', floor: '88' });
+await run('price.set', { product: giloy, bottle: amber, from: '1', floor: '70', suggested: '85' });
+const { id: customer } = await run('customer.add', { name: 'Verma Ayurveda', phone: '9829000001', salesperson: salesId, billing: '14 MI Road, Jaipur 302001', gstin: '08ABCDE1234F1Z5' });
+await run('estimate.save', { customer, finalize: true, placeOfSupply: '08-Rajasthan', lines: [
+  { product: ashwa, quantity: '1000', rate: '105', discount: '5000', tax: '12', hsn: '30049011', unit: 'Pcs', description: 'Private label, 2-colour print' }] });
+await run('estimate.save', { customer, placeOfSupply: '08-Rajasthan', lines: [
+  { product: giloy, quantity: '300', rate: '82', discount: '0', tax: '12', hsn: '21069099', unit: 'Btl' }] });
+
 // One stale lead so the recall queue has something to show.
 await db.update(leads).set({ activityAt: new Date(now - 31 * 86_400_000) }).where(sql`${leads.id} = ${ids[5]}`);
 console.log('Demo workspace loaded. Sign in as admin@demo.test (or riya@demo.test, accounts@demo.test …) with password: ' + password);

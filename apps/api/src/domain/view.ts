@@ -38,6 +38,7 @@ export async function view(tx: Tx, actor: Actor, _now: number) {
     // Sales may see the name of a customer on a document assigned to them even if another Sales owns the account.
     if (actor.role === 'Sales') result.documentCustomers = customers.filter((c) => c.ownerId !== actor.id).map(({ id, name }) => ({ id, name }));
     result.estimates = estimates;
+    if (actor.role === 'Accounts') result.salespeople = await tx.select({ id: users.id, name: users.name, active: users.active }).from(users).where(eq(users.role, 'Sales'));
     Object.assign(result, await mastersView(tx));
   }
   if (actor.role === 'Admin' || actor.role === 'Production') result.stock = await tx.select().from(stock).orderBy(stock.name);

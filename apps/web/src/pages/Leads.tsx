@@ -3,6 +3,7 @@ import { api, type Lead, type WorkspaceState } from '../api';
 import { FormDialog, InfoDialog, Pill, Table, type DialogSpec, type Field } from '../components/ui';
 import { mapLeadCsv, type LeadCandidate } from '../csv';
 import { date } from '../format';
+import { EstimateWorkspace } from './EstimateWorkspace';
 
 type Mode = 'all' | 'recalled' | 'followups';
 const IST = 19_800_000;
@@ -27,6 +28,7 @@ function contactLinks(phone: string | null) {
 
 export function Leads({ state, refresh, mode, stage }: { state: WorkspaceState; refresh: () => Promise<unknown>; mode: Mode; stage?: string | null }) {
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
+  const [quote, setQuote] = useState<number | null>(null);
   const [info, setInfo] = useState<{ title: string; body: ReactNode } | null>(null);
   const admin = state.me.role === 'Admin';
   const sales = state.me.role === 'Sales';
@@ -145,6 +147,7 @@ export function Leads({ state, refresh, mode, stage }: { state: WorkspaceState; 
       {!recalled && <button type="button" className="soft" onClick={() => activity(row)}>Log activity</button>}
       {!recalled && sales && <button type="button" className="soft" onClick={() => exec('call.request', { id: row.id }).then(() => undefined)}>Request call</button>}
       {!recalled && contactLinks(row.phone)}
+      {!recalled && <button type="button" className="soft" onClick={() => setQuote(row.id)}>Estimate</button>}
       {admin && <button type="button" className="soft" onClick={() => assign(row)}>{recalled ? 'Reassign' : 'Assign'}</button>}
     </div>,
   ]);
@@ -177,6 +180,7 @@ export function Leads({ state, refresh, mode, stage }: { state: WorkspaceState; 
   return <>
     {body}
     {dialog && <FormDialog title={dialog.title} fields={dialog.fields} onSubmit={dialog.run} onClose={() => setDialog(null)} submitLabel={dialog.submitLabel}>{dialog.extra}</FormDialog>}
+    {quote != null && <EstimateWorkspace state={state} refresh={refresh} context={{ lead: quote }} onClose={() => setQuote(null)} />}
     {info && <InfoDialog title={info.title} onClose={() => setInfo(null)}>{info.body}</InfoDialog>}
   </>;
 }

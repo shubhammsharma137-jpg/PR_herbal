@@ -98,3 +98,4 @@
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 td:first-child{white-space:nowrap}
 td .actions{min-width:260px}
+.quote-grid .price.error{color:#922f28;font-weight:650}
