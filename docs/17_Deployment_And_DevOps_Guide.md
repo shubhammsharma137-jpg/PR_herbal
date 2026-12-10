@@ -1,0 +1,9 @@
+# Deployment and DevOps guide
+
+Evidence baseline: Sites project version 23, source commit `758aa5c433f96db4cda280418c5432ba6655f1b6`. Paths refer to that revision. Production data and secrets are excluded.
+
+**VERIFIED · source checkout.** Build then test with `node build.mjs` and `npm test`. Tests require built `dist/server/index.js`. Local source includes SQLite harness and passphrase-based backup utility; live restore, production retention and current binding health remain UNVERIFIED.
+
+**RECOMMENDED.** Run three isolated environments with separate database, IdP client, encryption key, object bucket, webhook credentials and hostname. Version image and schema, inject secrets at runtime, health-check API and database, validate TLS, alert on reconciliation differences, due job lag and denied access spikes. Example variables for target architecture: APP_ORIGIN, DATABASE_URL, OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, SESSION_SECRET, OBJECT_BUCKET, BACKUP_KEY_ID, INDIAMART_WEBHOOK_TOKEN, LOG_LEVEL. Store values only in environment secret manager.
+
+Deployment order: build signed/reproducible artifact; unit/integration/UI gates; deploy to staging and migrate sanitized fixtures; verify RLS/service checks, ledger, docs and jobs; run backup/restore drill; cutover with approved freeze and reconcile snapshots; monitor accounting, notifications and permissions. Rollback first stop writes and jobs, preserve post-cutover records, roll back application only if schema is compatible, otherwise decide on point-in-time restore with documented reconciliation. Do not replay provider deliveries before checking dedup keys. Agree RPO/RTO and legal retention with the owner before setting policy. Operator checklist includes cert renewal, forced logout, rotating provider token, restoring backups to an isolated destination, verifying totals, and writing a signed release record.

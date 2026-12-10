@@ -1,0 +1,9 @@
+# Claude Code / Cursor implementation prompt
+
+Evidence baseline: Sites project version 23, source commit `758aa5c433f96db4cda280418c5432ba6655f1b6`. Paths refer to that revision. Production data and secrets are excluded.
+
+Use this package to implement the independently deployable P R Herbal CRM only after the owner authorizes implementation. Read README and evidence baseline first. Verify the legacy commit, compare 03 and 08 against the current requirements, and settle P0 issues with the owner. Treat VERIFIED and SOURCE-CONFIRMED lines as behavioral evidence of their stated environments, and tabulate any differing original requirements. Never silently promote UNVERIFIED or RECOMMENDED items to current behavior.
+
+First design normalized migrations, accounting invariants and independent identity, then implement in slices: permissions and lead/assignment, parties and quotations, verified receipt allocation and order state, independent department queues, invoice and dispatch, reports/leave/jobs, integrations and PDF parity. Use integer paise and Asia/Kolkata business calendar. Preserve source references, historical snapshots, agency and recipient scopes. Validate 50%/100% gates atomically, use reasoned Admin overrides, deny non-Admin export, and keep personally identifying contact data outside manufacturing/design/dispatch projections.
+
+For each slice, link requirements, UI, entities, APIs and positive/negative tests in 19. Use 23 passing legacy tests as behavioral probes and implement missing QA gates in 18. Compare PDF snapshots and screen states using sanitized data. Report confirmed parity, exceptions with approval, unavailable evidence and accepted deployment limits. Gate launch on role tests, successful restore, ledger reconciliation, a rollback rehearsal and independent access checks. Do not contact or mutate the legacy production CRM during baseline tests.
