@@ -25,6 +25,12 @@ pnpm dev                          # API on :3000, web on http://localhost:5173
 
 On first start against an empty database, the owner Admin is created from `CRM_OWNER_*`. They are asked to change the temporary password on first sign-in.
 
+To preview with sample data (fictional people and leads, never in production):
+
+```bash
+pnpm --filter @crm/api seed:demo   # then sign in as admin@demo.test / demo-password-123
+```
+
 Or run everything in containers: `docker compose up --build`, then open http://localhost:3000.
 
 ## Test

@@ -96,3 +96,5 @@
 .brand-entry small{display:block;color:var(--muted);font-weight:450;letter-spacing:.06em;font-size:.73rem}
 .badge{display:inline-block;margin-left:6px;background:#d5e8ad;color:#1b392c;border-radius:20px;padding:0 .45rem;font-size:.75rem}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+td:first-child{white-space:nowrap}
+td .actions{min-width:260px}

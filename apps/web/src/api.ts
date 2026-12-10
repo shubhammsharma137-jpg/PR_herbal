@@ -23,9 +23,18 @@ export interface Me { id: number; name: string; email: string; role: string; act
 export interface Notice { id: number; text: string; at: string }
 export interface UserRow extends Me {}
 export interface AuditRow { id: number; actorId: number | null; event: string; target: number | null; detail: string; createdAt: string }
+export interface Lead {
+  id: number; serial: string; previousReference: string | null; name: string; customerName: string; companyName: string;
+  phone: string | null; email: string; source: string; externalId: string | null; ownerId: number | null; stage: string;
+  activityAt: string; followup: string | null; recalled: boolean; recallReason: string | null; productRequirement: string;
+  needsProductRequirement: boolean; enquiry: Record<string, string> | null; createdAt: string;
+}
+export interface CallRequest { id: number; serial: string; leadId: number; createdAt: string }
+export interface Salesperson { id: number; name: string; active: boolean }
 export interface WorkspaceState {
   me: Me; modules: string[]; gate: string | null; csrf: string; mustChangePassword: boolean;
   notifications: Notice[]; users?: UserRow[]; audit?: AuditRow[]; stages?: string[];
+  leads?: Lead[]; recalled?: Lead[]; callRequests?: CallRequest[]; salespeople?: Salesperson[];
 }
 
 export const api = {
@@ -34,5 +43,6 @@ export const api = {
   logout: () => post<{ ok: true }>('/api/auth/logout', {}),
   changePassword: (current: string, next: string) => post<{ csrf: string }>('/api/auth/password', { current, next }),
   state: async () => { const s = await call<WorkspaceState>('/api/state'); setCsrf(s.csrf); return s; },
+  indiaMart: () => call<{ webhook: string | null; received: number; lastReceived: string | null }>('/api/integrations/indiamart'),
   command: <T = { id?: number; ok?: boolean }>(action: string, data: Record<string, unknown> = {}) => post<T>('/api/command', { action, data }),
 };
