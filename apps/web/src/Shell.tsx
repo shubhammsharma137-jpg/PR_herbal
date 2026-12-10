@@ -6,6 +6,7 @@ import { Overview } from './pages/Overview';
 import { Security } from './pages/Security';
 import { Notifications } from './pages/Notifications';
 import { Upcoming } from './pages/Upcoming';
+import { Leads } from './pages/Leads';
 import { ChangePassword } from './pages/ChangePassword';
 import { toast } from './components/toast';
 
@@ -31,6 +32,9 @@ export function Shell({ state, refresh, onSignedOut }: { state: WorkspaceState; 
       case 'Overview': return <Overview state={state} />;
       case 'Security': return <Security state={state} refresh={refresh} />;
       case 'Notifications': return <Notifications state={state} />;
+      case 'Leads': return <Leads state={state} refresh={refresh} mode="all" stage={stage} />;
+      case 'Recalled Leads': return <Leads state={state} refresh={refresh} mode="recalled" />;
+      case 'Follow-ups': return <Leads state={state} refresh={refresh} mode="followups" />;
       default: return <Upcoming module={module} />;
     }
   };

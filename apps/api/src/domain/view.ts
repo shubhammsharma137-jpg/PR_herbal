@@ -4,6 +4,7 @@ import { audit, leadStages, notifications, users } from '../db/schema.js';
 import type { Actor } from './roles.js';
 import { MODULES } from './roles.js';
 import { publicUser } from './users.js';
+import { leadsView } from './leads.js';
 
 /**
  * Role-projected workspace state (doc 12 `view`). Each slice extends this projection;
@@ -23,6 +24,7 @@ export async function view(tx: Tx, actor: Actor, _now: number) {
   }
   if (actor.role === 'Admin' || actor.role === 'Sales') {
     result.stages = (await tx.select().from(leadStages).orderBy(leadStages.position)).map((s) => s.label);
+    Object.assign(result, await leadsView(tx, actor));
   }
   return result;
 }

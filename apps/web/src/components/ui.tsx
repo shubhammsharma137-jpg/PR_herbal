@@ -25,7 +25,7 @@ export function Table({ title, headers, rows, actions, empty = 'No records to sh
 
 export interface Field {
   key: string; label: string; type?: string; required?: boolean; value?: string;
-  choices?: [string | number, string][]; textarea?: boolean; wide?: boolean; autoComplete?: string;
+  choices?: [string | number, string][]; textarea?: boolean; wide?: boolean; autoComplete?: string; accept?: string;
 }
 
 /**
@@ -33,7 +33,7 @@ export interface Field {
  * Save button disabled while submitting, inline server error, toast on success, focus restored on close.
  */
 export function FormDialog({ title, fields, onSubmit, onClose, children, submitLabel = 'Save' }: {
-  title: string; fields: Field[]; onSubmit: (data: Record<string, string>) => Promise<string | void>;
+  title: string; fields: Field[]; onSubmit: (data: Record<string, string>, form: FormData) => Promise<string | void>;
   onClose: () => void; children?: ReactNode; submitLabel?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -49,8 +49,9 @@ export function FormDialog({ title, fields, onSubmit, onClose, children, submitL
     if (busy) return;
     setBusy(true); setError('');
     try {
-      const data = Object.fromEntries(new FormData(ev.currentTarget)) as Record<string, string>;
-      const notice = await onSubmit(data);
+      const form = new FormData(ev.currentTarget);
+      const data = Object.fromEntries([...form].filter(([, v]) => typeof v === 'string')) as Record<string, string>;
+      const notice = await onSubmit(data, form);
       toast(typeof notice === 'string' ? notice : 'Saved');
       onClose();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
@@ -70,7 +71,7 @@ export function FormDialog({ title, fields, onSubmit, onClose, children, submitL
                 ) : f.textarea ? (
                   <textarea name={f.key} required={f.required} defaultValue={f.value} />
                 ) : (
-                  <input name={f.key} type={f.type ?? 'text'} required={f.required} defaultValue={f.value} autoComplete={f.autoComplete} />
+                  <input name={f.key} type={f.type ?? 'text'} required={f.required} defaultValue={f.value} autoComplete={f.autoComplete} accept={f.accept} />
                 )}
               </label>
             ))}
@@ -85,3 +86,20 @@ export function FormDialog({ title, fields, onSubmit, onClose, children, submitL
     </dialog>
   );
 }
+
+/** Read-only modal (enquiry details, integration setup). */
+export function InfoDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const opener = document.activeElement as HTMLElement | null; ref.current?.showModal(); return () => opener?.focus?.(); }, []);
+  return (
+    <dialog ref={ref} onClose={onClose} aria-labelledby="info-title">
+      <article>
+        <header><h2 id="info-title">{title}</h2><button type="button" className="soft" onClick={onClose} aria-label="Close">×</button></header>
+        {children}
+      </article>
+    </dialog>
+  );
+}
+
+/** Same-shape helper used by pages to open one dialog at a time. */
+export type DialogSpec = { title: string; fields: Field[]; run: (d: Record<string, string>, f: FormData) => Promise<string | void>; extra?: ReactNode; submitLabel?: string };

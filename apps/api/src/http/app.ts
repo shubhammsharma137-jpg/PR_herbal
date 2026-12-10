@@ -14,6 +14,10 @@ import { view } from '../domain/view.js';
 import { changePassword, passwordLogin } from '../auth/login.js';
 import { createSession, resolveSession, revokeSession, SESSION_COOKIE, ABSOLUTE_MS } from '../auth/sessions.js';
 import { finishOidc, oidcEnabled, startOidc } from '../auth/oidc.js';
+import { timingSafeEqual } from 'node:crypto';
+import { desc, eq, count as countFn } from 'drizzle-orm';
+import { leads } from '../db/schema.js';
+import { importIndiaMartLead } from '../domain/leads.js';
 
 export interface AppOptions {
   db: Db;
@@ -23,6 +27,8 @@ export interface AppOptions {
   webRoot?: string;
   logger?: boolean | object;
   now?: () => number;
+  /** 64 lowercase hex chars enables the IndiaMART push webhook. */
+  indiaMartToken?: string;
   /** Sign-in attempts per IP per minute (default 10). */
   loginRateLimit?: number;
 }
@@ -158,6 +164,28 @@ export async function buildApp(opts: AppOptions) {
     const actor = toActor(session.user);
     const result = await transact(db, (tx) => runCommand({ tx, actor, now: now() }, body.action, body.data));
     return result ?? { ok: true };
+  });
+
+  // ------------------------------------------------------------------ IndiaMART (doc 11)
+  const imToken = opts.indiaMartToken && /^[a-f0-9]{64}$/.test(opts.indiaMartToken) ? opts.indiaMartToken : null;
+  const IM_PATH = '/api/integrations/indiamart';
+
+  app.get(IM_PATH, async (req) => {
+    const session = await authenticate(req);
+    requireThat(session.user.role === 'Admin', 'Access denied', 403);
+    const [stats] = await db.select({ received: countFn() }).from(leads).where(eq(leads.source, 'IndiaMART'));
+    const [last] = await db.select({ at: leads.createdAt }).from(leads).where(eq(leads.source, 'IndiaMART')).orderBy(desc(leads.id)).limit(1);
+    return { webhook: imToken ? opts.origin + IM_PATH + '/' + imToken : null, received: stats?.received ?? 0, lastReceived: last?.at ?? null };
+  });
+
+  app.post(IM_PATH + '/:token', { bodyLimit: 32_768, config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req) => {
+    const token = String((req.params as { token: string }).token);
+    // Constant-time comparison; unknown token looks like a missing route.
+    requireThat(imToken && token.length === imToken.length && timingSafeEqual(Buffer.from(token), Buffer.from(imToken)), 'Route unavailable', 404);
+    const body = req.body;
+    requireThat(body && typeof body === 'object' && !Array.isArray(body), 'Object required', 400);
+    const result = await transact(db, (tx) => importIndiaMartLead(tx, body as Record<string, unknown>, now()));
+    return { status: 'success', duplicate: result.duplicate };
   });
 
   // ------------------------------------------------------------------ web app
