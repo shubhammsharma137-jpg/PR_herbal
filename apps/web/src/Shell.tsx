@@ -10,6 +10,8 @@ import { Leads } from './pages/Leads';
 import { Customers } from './pages/Customers';
 import { Estimates } from './pages/Estimates';
 import { Masters } from './pages/Masters';
+import { Orders } from './pages/Orders';
+import { Payments } from './pages/Payments';
 import { ChangePassword } from './pages/ChangePassword';
 import { toast } from './components/toast';
 
@@ -32,12 +34,14 @@ export function Shell({ state, refresh, onSignedOut }: { state: WorkspaceState; 
 
   const page = (module: string) => {
     switch (module) {
-      case 'Overview': return <Overview state={state} />;
+      case 'Overview': return <Overview state={state} refresh={refresh} />;
       case 'Security': return <Security state={state} refresh={refresh} />;
       case 'Notifications': return <Notifications state={state} />;
       case 'Leads': return <Leads state={state} refresh={refresh} mode="all" stage={stage} />;
       case 'Customers': return <Customers state={state} refresh={refresh} />;
       case 'Estimates': return <Estimates state={state} refresh={refresh} />;
+      case 'Orders': return <Orders state={state} refresh={refresh} />;
+      case 'Payments': return <Payments state={state} refresh={refresh} />;
       case 'Masters': return <Masters state={state} refresh={refresh} />;
       case 'Recalled Leads': return <Leads state={state} refresh={refresh} mode="recalled" />;
       case 'Follow-ups': return <Leads state={state} refresh={refresh} mode="followups" />;

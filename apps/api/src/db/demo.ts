@@ -62,10 +62,19 @@ await run('price.set', { product: ashwa, bottle, box: carton, from: '1', floor: 
 await run('price.set', { product: ashwa, bottle, box: carton, from: '1000', floor: '88' });
 await run('price.set', { product: giloy, bottle: amber, from: '1', floor: '70', suggested: '85' });
 const { id: customer } = await run('customer.add', { name: 'Verma Ayurveda', phone: '9829000001', salesperson: salesId, billing: '14 MI Road, Jaipur 302001', gstin: '08ABCDE1234F1Z5' });
-await run('estimate.save', { customer, finalize: true, placeOfSupply: '08-Rajasthan', lines: [
+const { id: finalEstimate } = await run('estimate.save', { customer, finalize: true, placeOfSupply: '08-Rajasthan', lines: [
   { product: ashwa, quantity: '1000', rate: '105', discount: '5000', tax: '12', hsn: '30049011', unit: 'Pcs', description: 'Private label, 2-colour print' }] });
 await run('estimate.save', { customer, placeOfSupply: '08-Rajasthan', lines: [
   { product: giloy, quantity: '300', rate: '82', discount: '0', tax: '12', hsn: '21069099', unit: 'Btl' }] });
+
+// An order with a verified 50% advance and one pending receipt awaiting Accounts
+const actorOf = (email: string) => toActor(created.find((u) => u.email === email)!);
+const runAs = (email: string, action: string, data: Record<string, unknown>) => transact(db, (tx) => runCommand({ tx, actor: actorOf(email), now }, action, data)) as Promise<any>;
+const { id: order } = await runAs('riya@demo.test', 'order.open', { estimate: finalEstimate });
+const { id: advance } = await runAs('riya@demo.test', 'payment.record', { order, amount: '60000', mode: 'NEFT', reference: 'UTR2026121000123', date: new Date(now + 19800000).toISOString().slice(0, 10) });
+await runAs('accounts@demo.test', 'payment.review', { id: advance, approve: true });
+await runAs('riya@demo.test', 'order.confirm', { id: order });
+await runAs('riya@demo.test', 'payment.record', { customer, amount: '15000', mode: 'UPI', reference: 'UPI-778812', remark: 'Part payment for next lot' });
 
 // One stale lead so the recall queue has something to show.
 await db.update(leads).set({ activityAt: new Date(now - 31 * 86_400_000) }).where(sql`${leads.id} = ${ids[5]}`);
