@@ -56,3 +56,19 @@ export async function signIn(app: App, email: string, password = PASSWORD) {
 
 export const count = async (db: Db, table: string) =>
   Number((await db.execute(sql.raw('select count(*)::int as n from ' + table))).rows[0]!.n);
+
+import { transact } from '../src/db/client.js';
+import { runCommand } from '../src/domain/commands.js';
+import { toActor } from '../src/domain/context.js';
+import { view } from '../src/domain/view.js';
+
+export const T0 = Date.parse('2026-12-10T05:00:00Z'); // Thursday 10:30 IST
+
+/** Run a command directly through the domain layer, in a real transaction. */
+export function as(db: Db, user: typeof users.$inferSelect) {
+  return {
+    run: (action: string, data: Record<string, unknown> = {}, now = T0) =>
+      transact(db, (tx) => runCommand({ tx, actor: toActor(user), now }, action, data)) as Promise<any>,
+    view: (now = T0) => transact(db, (tx) => view(tx, toActor(user), now)) as Promise<any>,
+  };
+}

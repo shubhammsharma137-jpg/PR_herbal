@@ -1,6 +1,7 @@
 import type { Ctx } from './context.js';
 import { Rejection } from './errors.js';
 import { createUser, resetPassword, toggleUser } from './users.js';
+import { addLead, assignLead, importLeads, logActivity, requestCall, saveStages, setProductRequirement } from './leads.js';
 
 export type Command = (ctx: Ctx, data: Record<string, unknown>) => Promise<unknown>;
 
@@ -12,6 +13,13 @@ export const commands: Record<string, Command> = {
   'user.create': createUser,
   'user.toggle': toggleUser,
   'user.resetPassword': resetPassword,
+  'lead.add': addLead,
+  'lead.import': importLeads,
+  'lead.productRequirement': setProductRequirement,
+  'lead.assign': assignLead,
+  'lead.activity': logActivity,
+  'call.request': requestCall,
+  'stage.save': saveStages,
 };
 
 export async function runCommand(ctx: Ctx, action: unknown, data: unknown) {
