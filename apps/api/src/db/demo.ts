@@ -74,6 +74,13 @@ const { id: order } = await runAs('riya@demo.test', 'order.open', { estimate: fi
 const { id: advance } = await runAs('riya@demo.test', 'payment.record', { order, amount: '60000', mode: 'NEFT', reference: 'UTR2026121000123', date: new Date(now + 19800000).toISOString().slice(0, 10) });
 await runAs('accounts@demo.test', 'payment.review', { id: advance, approve: true });
 await runAs('riya@demo.test', 'order.confirm', { id: order });
+// Departments: production approved and started, artwork done; stock on hand for the floor.
+await runAs('riya@demo.test', 'production.approve', { id: order });
+await runAs('production@demo.test', 'production.update', { id: order, stage: 'In Progress' });
+await runAs('design@demo.test', 'design.update', { id: order, stage: 'Design Complete', remark: 'Artwork approved by client' });
+for (const [name, unit, available] of [['60cc HDPE bottles', 'pcs', '4200'], ['Printed mono cartons', 'pcs', '1800'], ['Ashwagandha extract', 'kg', '36.5']]) {
+  await run('stock.set', { name, unit, available });
+}
 await runAs('riya@demo.test', 'payment.record', { customer, amount: '15000', mode: 'UPI', reference: 'UPI-778812', remark: 'Part payment for next lot' });
 
 // One stale lead so the recall queue has something to show.

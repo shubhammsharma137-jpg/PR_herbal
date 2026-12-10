@@ -12,6 +12,7 @@ import { Estimates } from './pages/Estimates';
 import { Masters } from './pages/Masters';
 import { Orders } from './pages/Orders';
 import { Payments } from './pages/Payments';
+import { Designing, Production } from './pages/Departments';
 import { ChangePassword } from './pages/ChangePassword';
 import { toast } from './components/toast';
 
@@ -42,6 +43,8 @@ export function Shell({ state, refresh, onSignedOut }: { state: WorkspaceState; 
       case 'Estimates': return <Estimates state={state} refresh={refresh} />;
       case 'Orders': return <Orders state={state} refresh={refresh} />;
       case 'Payments': return <Payments state={state} refresh={refresh} />;
+      case 'Designing': return <Designing state={state} refresh={refresh} />;
+      case 'Production': return <Production state={state} refresh={refresh} />;
       case 'Masters': return <Masters state={state} refresh={refresh} />;
       case 'Recalled Leads': return <Leads state={state} refresh={refresh} mode="recalled" />;
       case 'Follow-ups': return <Leads state={state} refresh={refresh} mode="followups" />;

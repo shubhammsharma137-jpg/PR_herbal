@@ -5,6 +5,7 @@ import { addCustomer, assignCustomer, customerAddress, customerContact } from '.
 import { repeatEstimate, saveEstimate } from './estimates.js';
 import { addPackaging, addProduct, configureProduct, reviewProduct, setPrice, setStock } from './masters.js';
 import { applyCredit, approveProduction, confirmOrder, openOrder, recordPayment, reversePayment, reviewPayment } from './orders.js';
+import { updateDesign, updateProduction } from './departments.js';
 import { addLead, assignLead, importLeads, logActivity, requestCall, saveStages, setProductRequirement } from './leads.js';
 
 export type Command = (ctx: Ctx, data: Record<string, unknown>) => Promise<unknown>;
@@ -43,6 +44,8 @@ export const commands: Record<string, Command> = {
   'payment.reverse': reversePayment,
   'payment.applyCredit': applyCredit,
   'production.approve': approveProduction,
+  'production.update': updateProduction,
+  'design.update': updateDesign,
 };
 
 export async function runCommand(ctx: Ctx, action: unknown, data: unknown) {
