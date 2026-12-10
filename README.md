@@ -52,6 +52,20 @@ pnpm typecheck && pnpm build
 
 Session cookies are HttpOnly and SameSite=Lax, with 2-hour idle and 12-hour absolute expiry. Sessions are revoked on disable or password change. Mutations require a same-origin `Origin` and a per-session CSRF token. Sign-in is rate-limited and the account locks after 5 failures. Responses carry no-store and a strict CSP. Logs redact cookies and tokens.
 
+## Migrating from the legacy CRM
+
+1. Export the legacy D1 `state` JSON (the full object with `users`, `leads`, `customers` …). The role-projected `/api/export` file is not enough.
+2. Create an empty database and run the import. It runs migrations, then writes everything in one transaction:
+
+   ```bash
+   DATABASE_URL=postgres://… pnpm --filter @crm/api import:legacy legacy-state.json --reports-from=2026-12-15
+   ```
+
+   In the Docker image the same tool is `node dist/db/import-legacy.js /data/legacy-state.json --reports-from=…` (mount the file).
+   `--reports-from` is the cutover date from which imported Sales users must file daily reports, so the migration window doesn't lock them out.
+3. Legacy ids, serials and earlier references are kept. Records that predate document serials get one, in the legacy order, with the old `#id` kept as the previous reference. Confirmed jobs get Designing numbers. Ledger and audit triggers stay on, so a malformed reversal aborts the whole import.
+4. Imported users have no passwords (legacy hosted identities can't be carried over). Set `CRM_OWNER_EMAIL` to an imported Admin email and `CRM_OWNER_PASSWORD` to a temporary password, then start the app. That Admin signs in, must change the password, and resets the others' passwords from Security. This recovery never creates an account and never overwrites an existing password.
+
 ## Delivery plan
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
