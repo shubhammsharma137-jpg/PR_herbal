@@ -4,6 +4,8 @@ For whoever runs the P R Herbal CRM in production. Commands assume the repositor
 
 ## 1. Deploy
 
+**Production on the Hostinger VPS is automated: see [DEPLOY_HOSTINGER.md](DEPLOY_HOSTINGER.md)** (one-time setup, Deploy and Ops workflows, rollback, off-server backups). The rest of this section is the general reference for any host.
+
 1. Build the image: `docker build -t pr-herbal-crm:<version> .` (CI builds it on every PR).
 2. Required environment (the app refuses to start without valid values):
 

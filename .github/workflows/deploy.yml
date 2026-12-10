@@ -1,0 +1,96 @@
+# Builds the Docker image, pushes it to GitHub Container Registry and deploys it to the VPS.
+# Runs automatically after CI passes on main, or on demand (Actions › Deploy › Run workflow).
+# Does nothing until the VPS_HOST secret exists. See docs/DEPLOY_HOSTINGER.md.
+name: Deploy
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to deploy
+        default: main
+        required: true
+  repository_dispatch:
+    types: [deploy]
+concurrency:
+  group: production
+  cancel-in-progress: false
+permissions:
+  contents: read
+  packages: write
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ steps.done.outputs.url }}
+    steps:
+      - name: Check the server is configured
+        id: cfg
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          if [[ -z "$VPS_HOST" || -z "$VPS_SSH_KEY" ]]; then
+            echo "::notice::VPS_HOST / VPS_SSH_KEY secrets are not set yet, so nothing was deployed. See docs/DEPLOY_HOSTINGER.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.ref || github.event.client_payload.ref || github.sha }}
+      - name: Build and push image
+        if: steps.cfg.outputs.ready == 'true'
+        id: image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          owner=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          sha=$(git rev-parse HEAD)
+          image="ghcr.io/${owner}/pr-herbal-crm:sha-${sha:0:12}"
+          echo "$TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          if docker manifest inspect "$image" >/dev/null 2>&1; then
+            echo "Image $image already built"
+          else
+            docker build --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+              --label "org.opencontainers.image.revision=${sha}" -t "$image" .
+            docker push "$image"
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "Image: \`$image\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/ssh-setup
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+      - name: Deploy to the VPS
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ssh crm 'test -f /opt/crm/.env' || { echo "::error::Server not prepared. Run the Ops workflow with action 'bootstrap' first."; exit 1; }
+          scp -q deploy/compose.prod.yml deploy/Caddyfile deploy/remote.sh crm:/opt/crm/
+          echo "$TOKEN" | ssh crm "docker login ghcr.io -u '${GITHUB_ACTOR}' --password-stdin" >/dev/null
+          set +e
+          ssh crm "bash /opt/crm/remote.sh deploy '$IMAGE'"
+          rc=$?
+          ssh crm 'docker logout ghcr.io' >/dev/null 2>&1
+          exit $rc
+      - name: Summary
+        id: done
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          url="https://$(ssh crm "grep '^CRM_DOMAIN=' /opt/crm/.env | cut -d= -f2")"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed to $url" >> "$GITHUB_STEP_SUMMARY"

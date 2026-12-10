@@ -1,0 +1,64 @@
+# Production stack on the VPS (/opt/crm). Managed by deploy/remote.sh; do not run by hand unless
+# you pass both env files:  docker compose --env-file .env --env-file release.env -f compose.prod.yml ...
+# .env holds the server's secrets (written once by bootstrap.sh, never in git).
+# release.env holds CRM_IMAGE / PREVIOUS_IMAGE (written by each deploy).
+name: crm
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run bootstrap.sh first}
+      POSTGRES_DB: crm
+    volumes: [pgdata:/var/lib/postgresql/data]
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # No published port: only the app container can reach the database.
+
+  app:
+    image: ${CRM_IMAGE:?no release deployed yet}
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      APP_ORIGIN: https://${CRM_DOMAIN:?}
+      DATABASE_URL: postgres://crm:${POSTGRES_PASSWORD}@db:5432/crm
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      CRM_OWNER_EMAIL: ${CRM_OWNER_EMAIL:-}
+      CRM_OWNER_NAME: ${CRM_OWNER_NAME:-P R Herbal Admin}
+      CRM_OWNER_PASSWORD: ${CRM_OWNER_PASSWORD:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      INDIAMART_WEBHOOK_TOKEN: ${INDIAMART_WEBHOOK_TOKEN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-10}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+    # No published port: Caddy is the only way in, so X-Forwarded-For can be trusted.
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      CRM_DOMAIN: ${CRM_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -14,6 +14,10 @@ The specification lives in [`docs/`](docs/), the reconstruction package from 6 D
 | Auth | Argon2id passwords with lockout, plus generic OIDC (PKCE) | Independent identity; CRM membership stays in the CRM |
 | Jobs | pg-boss (PostgreSQL-backed) | IST scheduled duties without a separate queue |
 
+## Deploy to production
+
+Hostinger VPS with automatic HTTPS, deploy on merge, rollback and encrypted off-server backups: [docs/DEPLOY_HOSTINGER.md](docs/DEPLOY_HOSTINGER.md). Operations: [docs/RUNBOOK.md](docs/RUNBOOK.md).
+
 ## Run locally
 
 ```bash
