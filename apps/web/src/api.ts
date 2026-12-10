@@ -32,18 +32,23 @@ export interface Lead {
 export interface CallRequest { id: number; serial: string; leadId: number; createdAt: string }
 export interface Salesperson { id: number; name: string; active: boolean }
 export interface Contact { id: number; name: string; phone: string; active: boolean }
-export interface Customer { id: number; serial: string; previousReference: string | null; name: string; phone: string; email: string; ownerId: number | null; billing: string; gstin: string; contacts: Contact[]; addresses: string[] }
+export interface Customer { paymentTotals?: { verified: number; pending: number; credit: number }; dues?: number; id: number; serial: string; previousReference: string | null; name: string; phone: string; email: string; ownerId: number | null; billing: string; gstin: string; contacts: Contact[]; addresses: string[] }
 export interface Product { id: number; name: string; status: string; category: string | null; packingSize: number | null; strengthMg: number | null; bottleId: number | null; boxId: number | null; boxType: string | null; reason: string }
 export interface Packaging { id: number; name: string; kind: 'Bottle' | 'Box' }
 export interface Price { id: number; productId: number; bottleId: number | null; boxId: number | null; fromQty: number; floor: number; suggested: number | null; weighted: number | null }
 export interface DocLine { productId: number; productName: string; bottleId: number | null; bottleName: string | null; boxId: number | null; boxName: string | null; hsn: string; unit: string; quantity: number; rate: number; discount: number; base: number; tax: number; taxBps: number; total: number; description: string }
 export interface DocDetails { buyerName?: string; billing?: string; shipping?: string; gstin?: string; contact?: string; placeOfSupply?: string; terms?: string }
 export interface Estimate { id: number; serial: string; previousReference: string | null; customerId: number; salespersonId: number | null; status: 'Draft' | 'Final'; total: number; details: DocDetails; createdAt: string; lines: DocLine[] }
+export interface Party { name: string; reference: string; gstin: string; placeOfSupply: string; salespersonName: string }
+export interface Order { id: number; serial: string; previousReference: string | null; estimateId: number; customerId: number; salespersonId: number | null; total: number; status: string; production: string; design: string; designSerial: string | null; holdReason: string; paid: number; party: Party; createdAt: string }
+export interface Allocation { id: number; receiptId: number; invoiceId: number | null; orderId: number | null; amount: number; reversalOf: number | null }
+export interface Receipt { id: number; serial: string; previousReference: string | null; customerId: number; orderId: number | null; amount: number; reference: string; mode: string; date: string; remark: string; status: string; recordedBy: number; reviewReason: string | null; reversalReason: string | null; allocations: Allocation[] }
+export interface Invoice { id: number; serial: string; previousReference: string | null; orderId: number | null; customerId: number; salespersonId: number | null; total: number; due: number; details: DocDetails; createdAt: string }
 export interface WorkspaceState {
   me: Me; modules: string[]; gate: string | null; csrf: string; mustChangePassword: boolean;
   notifications: Notice[]; users?: UserRow[]; audit?: AuditRow[]; stages?: string[];
   leads?: Lead[]; recalled?: Lead[]; callRequests?: CallRequest[]; salespeople?: Salesperson[];
-  customers?: Customer[]; documentCustomers?: { id: number; name: string }[]; estimates?: Estimate[];
+  customers?: Customer[]; documentCustomers?: { id: number; name: string }[]; estimates?: Estimate[]; orders?: Order[]; receipts?: Receipt[]; invoices?: Invoice[];
   products?: Product[]; packaging?: Packaging[]; prices?: Price[]; boxTypes?: string[];
   productCategories?: Record<string, { unit: string; sizes: number[]; strength?: boolean }>;
 }

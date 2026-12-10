@@ -8,6 +8,7 @@ import { leadsView } from './leads.js';
 import { customersView } from './customers.js';
 import { estimatesView } from './estimates.js';
 import { mastersView } from './masters.js';
+import { financeView } from './orders.js';
 import { stock } from '../db/schema.js';
 
 /**
@@ -32,9 +33,16 @@ export async function view(tx: Tx, actor: Actor, _now: number) {
   }
   if (['Admin', 'Sales', 'Accounts'].includes(actor.role)) {
     const estimates = await estimatesView(tx, actor);
-    const related = [...new Set(estimates.map((e) => e.customerId))];
-    const customers = await customersView(tx, actor, related);
+    const finance = await financeView(tx, actor);
+    const related = [...new Set([...estimates, ...finance.orders, ...finance.invoices].map((e) => e.customerId))];
+    const customers = (await customersView(tx, actor, related)).map((c) => {
+      const b = finance.balances[c.id] ?? { verified: 0, pending: 0, credit: 0, dues: 0 };
+      return { ...c, paymentTotals: { verified: b.verified, pending: b.pending, credit: b.credit }, dues: b.dues };
+    });
     result.customers = actor.role === 'Sales' ? customers.filter((c) => c.ownerId === actor.id) : customers;
+    result.orders = finance.orders;
+    result.receipts = finance.receipts;
+    result.invoices = finance.invoices;
     // Sales may see the name of a customer on a document assigned to them even if another Sales owns the account.
     if (actor.role === 'Sales') result.documentCustomers = customers.filter((c) => c.ownerId !== actor.id).map(({ id, name }) => ({ id, name }));
     result.estimates = estimates;

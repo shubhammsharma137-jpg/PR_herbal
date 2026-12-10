@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { Estimate, WorkspaceState } from '../api';
+import { api, type Estimate, type WorkspaceState } from '../api';
+import { toast } from '../components/toast';
 import { Pill, Table } from '../components/ui';
 import { money } from '../format';
 import { lookups } from '../lookups';
@@ -16,7 +17,11 @@ export function Estimates({ state, refresh }: { state: WorkspaceState; refresh: 
         <>{e.serial}{e.previousReference && <><br /><small>Previous: {e.previousReference}</small></>}</>,
         customerName(e.customerId), person(e.salespersonId ?? (state.customers ?? []).find((c) => c.id === e.customerId)?.ownerId),
         e.lines.map((l, i) => <div key={i}>{l.quantity} × {l.productName}</div>), money(e.total), <Pill value={e.status} />,
-        <div className="actions">{e.status === 'Draft' && canQuote && <button type="button" className="soft" onClick={() => setOpen({ existing: e, context: { customer: e.customerId } })}>Edit</button>}</div>,
+        <div className="actions">
+          {e.status === 'Draft' && canQuote && <button type="button" className="soft" onClick={() => setOpen({ existing: e, context: { customer: e.customerId } })}>Edit</button>}
+          {e.status === 'Final' && canQuote && !(state.orders ?? []).some((o) => o.estimateId === e.id) && <button type="button" className="soft"
+            onClick={() => api.command('order.open', { estimate: e.id }).then(refresh).then(() => toast('Provisional order opened'), (err) => toast((err as Error).message))}>Open order</button>}
+        </div>,
       ])} />
     {open && <EstimateWorkspace state={state} refresh={refresh} context={open.context} existing={open.existing} onClose={() => setOpen(null)} />}
   </>;
