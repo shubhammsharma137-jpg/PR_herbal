@@ -1,0 +1,18 @@
+# Automatic HTTPS (Let's Encrypt) for the CRM domain. Certificates live in the caddy_data volume
+# and renew on their own. DNS for CRM_DOMAIN must point at this server before the first start.
+{
+	email {$ACME_EMAIL}
+}
+
+{$CRM_DOMAIN} {
+	encode zstd gzip
+	header {
+		# The app sets its own security headers; Caddy adds HSTS only.
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy app:3000
+}

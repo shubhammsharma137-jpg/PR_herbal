@@ -1,0 +1,119 @@
+# Day-to-day server operations, run on demand (Actions › Ops › Run workflow) and nightly backups.
+# Logs and status never print secrets. In a public repository anyone can read run logs, so the
+# `logs` action only runs when the repository is private.
+name: Ops
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do on the server
+        type: choice
+        required: true
+        default: status
+        options: [status, backup, rollback, restart, logs, bootstrap]
+      since:
+        description: For logs, how far back (e.g. 30m, 2h, 24h)
+        default: 1h
+  repository_dispatch:
+    types: [ops]
+  schedule:
+    - cron: '0 21 * * *'   # 02:30 IST nightly off-server backup
+concurrency:
+  group: production
+  cancel-in-progress: false
+permissions:
+  contents: read
+  packages: read
+jobs:
+  ops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ACTION: ${{ github.event_name == 'schedule' && 'backup' || inputs.action || github.event.client_payload.action || 'status' }}
+      SINCE: ${{ inputs.since || github.event.client_payload.since || '1h' }}
+    steps:
+      - name: Check the server is configured
+        id: cfg
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          case "$ACTION" in status|backup|rollback|restart|logs|bootstrap) ;; *) echo "::error::Unknown action '$ACTION'"; exit 1;; esac
+          if [[ -z "$VPS_HOST" || -z "$VPS_SSH_KEY" ]]; then
+            echo "::notice::VPS_HOST / VPS_SSH_KEY secrets are not set yet. See docs/DEPLOY_HOSTINGER.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Action: $ACTION" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ready == 'true'
+      - uses: ./.github/actions/ssh-setup
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+
+      - name: Bootstrap the server (as root)
+        if: steps.cfg.outputs.ready == 'true' && env.ACTION == 'bootstrap'
+        env:
+          CRM_DOMAIN: ${{ secrets.CRM_DOMAIN }}
+          CRM_OWNER_EMAIL: ${{ secrets.CRM_OWNER_EMAIL }}
+          CRM_OWNER_PASSWORD: ${{ secrets.CRM_OWNER_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in CRM_DOMAIN CRM_OWNER_EMAIL; do [[ -n "${!v}" ]] || { echo "::error::Secret $v is not set"; exit 1; }; done
+          # Values go over stdin into a root-only file, never on a command line or in the log.
+          printf 'CRM_DOMAIN=%q\nCRM_OWNER_EMAIL=%q\nCRM_OWNER_PASSWORD=%q\n' "$CRM_DOMAIN" "$CRM_OWNER_EMAIL" "$CRM_OWNER_PASSWORD" \
+            | ssh crm-root 'umask 077 && cat > /root/crm-bootstrap.env'
+          scp -q deploy/bootstrap.sh crm-root:/root/crm-bootstrap.sh
+          ssh crm-root 'set -a; . /root/crm-bootstrap.env; set +a; bash /root/crm-bootstrap.sh </dev/null; rc=$?; rm -f /root/crm-bootstrap.env; exit $rc'
+          scp -q deploy/compose.prod.yml deploy/Caddyfile deploy/remote.sh crm:/opt/crm/
+
+      - name: Run ${{ env.ACTION }}
+        if: steps.cfg.outputs.ready == 'true' && contains(fromJSON('["status","rollback","restart"]'), env.ACTION)
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ "$ACTION" == rollback ]]; then echo "$TOKEN" | ssh crm "docker login ghcr.io -u '${GITHUB_ACTOR}' --password-stdin" >/dev/null; fi
+          set +e; ssh crm "bash /opt/crm/remote.sh $ACTION" | tee out.txt; rc=${PIPESTATUS[0]}
+          ssh crm 'docker logout ghcr.io' >/dev/null 2>&1
+          { echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: Logs
+        if: steps.cfg.outputs.ready == 'true' && env.ACTION == 'logs'
+        run: |
+          if [[ "${{ github.event.repository.private }}" != "true" ]]; then
+            echo "::error::This repository is public, so run logs are public too. Make the repository private to use the logs action (see docs/DEPLOY_HOSTINGER.md)."
+            exit 1
+          fi
+          [[ "$SINCE" =~ ^[0-9]+[smhd]$ ]] || { echo "::error::since must look like 30m, 2h or 1d"; exit 1; }
+          ssh crm "bash /opt/crm/remote.sh logs $SINCE"
+
+      - name: Back up and copy off the server
+        if: steps.cfg.outputs.ready == 'true' && env.ACTION == 'backup'
+        env:
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          [[ ${#PASSPHRASE} -ge 20 ]] || { echo "::error::BACKUP_PASSPHRASE secret must be set (20+ characters) so backups can leave the server encrypted"; exit 1; }
+          remote=$(ssh crm "bash /opt/crm/remote.sh backup" | tail -1)
+          [[ "$remote" == /var/backups/crm/crm-*.dump ]] || { echo "::error::Backup did not produce a file"; exit 1; }
+          mkdir -p out && scp -q "crm:$remote" "crm:$remote.sha256" out/
+          (cd out && sha256sum --check --status ./*.sha256)
+          name=$(basename "$remote")
+          printf '%s' "$PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "out/$name.gpg" "out/$name"
+          (cd out && sha256sum "$name.gpg" > "$name.gpg.sha256" && rm -f "$name" "$name.sha256")
+          echo "BACKUP_NAME=$name" >> "$GITHUB_ENV"
+          echo "Encrypted backup \`$name.gpg\` ($(du -h "out/$name.gpg" | cut -f1)) kept as a run artifact for 30 days." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.cfg.outputs.ready == 'true' && env.ACTION == 'backup'
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: out/
+          retention-days: 30
+          if-no-files-found: error

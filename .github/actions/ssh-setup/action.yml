@@ -1,0 +1,41 @@
+name: SSH to the CRM server
+description: Writes the deploy key and pins the server host key. Afterwards use `ssh crm` (deploy user) or `ssh crm-root`.
+inputs:
+  host: { description: VPS IP address or host name, required: true }
+  key: { description: Private SSH key (OpenSSH format), required: true }
+  known-hosts: { description: Pinned known_hosts line(s) for the server, required: false, default: '' }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        KEY: ${{ inputs.key }}
+        KNOWN: ${{ inputs.known-hosts }}
+      run: |
+        set -euo pipefail
+        install -d -m 700 ~/.ssh
+        printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/crm_key
+        chmod 600 ~/.ssh/crm_key
+        if [[ -n "$KNOWN" ]]; then
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+        else
+          ssh-keyscan -T 20 -t ed25519 "$HOST" > ~/.ssh/known_hosts 2>/dev/null
+          echo "::warning::VPS_KNOWN_HOSTS secret is not set, so the server's identity was trusted on first use. Add this line as the VPS_KNOWN_HOSTS secret to pin it:"
+          cat ~/.ssh/known_hosts
+        fi
+        [[ -s ~/.ssh/known_hosts ]] || { echo "::error::Could not reach $HOST on port 22"; exit 1; }
+        for user in deploy root; do
+          alias=crm; [[ $user == root ]] && alias=crm-root
+          cat >> ~/.ssh/config <<CFG
+        Host $alias
+          HostName $HOST
+          User $user
+          IdentityFile ~/.ssh/crm_key
+          IdentitiesOnly yes
+          StrictHostKeyChecking yes
+          ServerAliveInterval 30
+          ConnectTimeout 20
+        CFG
+        done
+        chmod 600 ~/.ssh/config
