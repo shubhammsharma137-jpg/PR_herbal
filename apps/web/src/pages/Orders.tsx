@@ -38,7 +38,7 @@ export function OrderTable({ state, refresh, filter = () => true, showParty = fa
               extra: !admin ? <p>Needs at least 50% verified advance ({money(Math.ceil(o.total / 2))}). Available customer credit is applied first.</p> : undefined,
               run: (d) => exec('production.approve', { ...d, id: o.id }, 'Production approved') })}>{admin ? 'Override start' : 'Approve production'}</button>}
             {o.production === 'Complete' && o.status === 'Confirmed' && finance && <button type="button" className="soft" onClick={() => confirm('Issue invoice', 'Issue the tax invoice from this order’s estimate snapshot.', 'invoice.issue', { id: o.id }, 'Invoice issued')}>Issue invoice</button>}
-            {o.status === 'Invoiced' && finance && <button type="button" className="soft" onClick={() => setDialog({ title: 'Record dispatch', fields: [
+            {o.status === 'Invoiced' && (admin || (finance && o.paid >= o.total)) && <button type="button" className="soft" onClick={() => setDialog({ title: 'Record dispatch', fields: [
               { key: 'courier', label: 'Courier', required: true }, { key: 'awb', label: 'LR/AWB', required: true }, { key: 'date', label: 'Dispatch date', type: 'date' },
               ...(admin && o.paid < o.total ? [{ key: 'reason', label: 'Override reason', required: true }] : [])], run: (d) => exec('dispatch.record', { ...d, id: o.id }, 'Dispatch recorded') })}>Record dispatch</button>}
             {o.status === 'Dispatched' && <button type="button" className="soft" onClick={() => confirm('Confirm delivery', 'Mark this order as delivered to the customer.', 'delivery.confirm', { id: o.id }, 'Delivery confirmed')}>Confirm delivery</button>}

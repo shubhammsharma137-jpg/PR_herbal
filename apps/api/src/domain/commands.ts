@@ -6,6 +6,7 @@ import { repeatEstimate, saveEstimate } from './estimates.js';
 import { addPackaging, addProduct, configureProduct, reviewProduct, setPrice, setStock } from './masters.js';
 import { applyCredit, approveProduction, confirmOrder, openOrder, recordPayment, reversePayment, reviewPayment } from './orders.js';
 import { updateDesign, updateProduction } from './departments.js';
+import { confirmDelivery, directInvoice, issueInvoice, recordDispatch, remarkDispatch } from './fulfilment.js';
 import { addLead, assignLead, importLeads, logActivity, requestCall, saveStages, setProductRequirement } from './leads.js';
 
 export type Command = (ctx: Ctx, data: Record<string, unknown>) => Promise<unknown>;
@@ -46,6 +47,11 @@ export const commands: Record<string, Command> = {
   'production.approve': approveProduction,
   'production.update': updateProduction,
   'design.update': updateDesign,
+  'invoice.issue': issueInvoice,
+  'invoice.direct': directInvoice,
+  'dispatch.record': recordDispatch,
+  'dispatch.remark': remarkDispatch,
+  'delivery.confirm': confirmDelivery,
 };
 
 export async function runCommand(ctx: Ctx, action: unknown, data: unknown) {

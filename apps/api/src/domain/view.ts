@@ -10,6 +10,7 @@ import { estimatesView } from './estimates.js';
 import { mastersView } from './masters.js';
 import { financeView } from './orders.js';
 import { stock } from '../db/schema.js';
+import { fulfilmentView } from './fulfilment.js';
 import { adminOrderItems, departmentView, dispatchDeskView } from './departments.js';
 
 /**
@@ -46,7 +47,9 @@ export async function view(tx: Tx, actor: Actor, _now: number) {
       result.orders = finance.orders.map((o) => ({ ...o, items: items.get(o.id) ?? [] }));
     } else result.orders = finance.orders;
     result.receipts = finance.receipts;
-    result.invoices = finance.invoices;
+    const fulfilment = await fulfilmentView(tx, actor, finance.invoices.map((i) => i.id), finance.orders.map((o) => o.id));
+    result.invoices = finance.invoices.map((i) => ({ ...i, lines: fulfilment.linesByInvoice(i.id) }));
+    result.dispatches = fulfilment.dispatches;
     // Sales may see the name of a customer on a document assigned to them even if another Sales owns the account.
     if (actor.role === 'Sales') result.documentCustomers = customers.filter((c) => c.ownerId !== actor.id).map(({ id, name }) => ({ id, name }));
     result.estimates = estimates;

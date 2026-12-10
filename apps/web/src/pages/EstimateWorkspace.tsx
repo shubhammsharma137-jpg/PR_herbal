@@ -17,8 +17,10 @@ const blank = (): Row => ({ key: ++seq, search: '', product: '', bottle: '', box
  * Estimate worksheet (doc 03 `estimateWorkspace`): customer search, buyer snapshot, line grid
  * with live BR-04 totals and BR-05 floor hints, terms, finalize. The server re-validates everything.
  */
-export function EstimateWorkspace({ state, refresh, context, existing, onClose }: {
+export function EstimateWorkspace({ state, refresh, context, existing, onClose, invoice = false }: {
   state: WorkspaceState; refresh: () => Promise<unknown>; context: { customer?: number; lead?: number }; existing?: Estimate; onClose: () => void;
+  /** Standalone invoice mode (doc 03 `estimateForm(…, invoice)`): issues `invoice.direct`. */
+  invoice?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { productLabel, sellers } = lookups(state);
@@ -72,9 +74,10 @@ export function EstimateWorkspace({ state, refresh, context, existing, onClose }
     setBusy(true); setError('');
     try {
       const lines = rows.map(({ product, bottle, box, hsn, description, quantity, unit, rate, discount, tax }) => ({ product, bottle: bottle || null, box: box || null, hsn, description, quantity, unit, rate, discount, tax }));
-      await api.command('estimate.save', { ...context, id: existing?.id, customer: existing ? undefined : customerId ?? context.customer, ...buyer, salesperson: buyer.salesperson || undefined, placeOfSupply, terms, finalize, lines });
+      if (invoice) await api.command('invoice.direct', { customer: customerId ?? context.customer, ...buyer, salesperson: buyer.salesperson || undefined, placeOfSupply, terms, lines });
+      else await api.command('estimate.save', { ...context, id: existing?.id, customer: existing ? undefined : customerId ?? context.customer, ...buyer, salesperson: buyer.salesperson || undefined, placeOfSupply, terms, finalize, lines });
       await refresh();
-      toast(finalize ? 'Estimate finalized' : 'Estimate draft saved');
+      toast(invoice ? 'Invoice issued' : finalize ? 'Estimate finalized' : 'Estimate draft saved');
       onClose();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
@@ -85,7 +88,7 @@ export function EstimateWorkspace({ state, refresh, context, existing, onClose }
   return (
     <dialog id="dialog" className="estimate-workspace" ref={ref} onClose={onClose} aria-labelledby="est-title">
       <article>
-        <header><h2 id="est-title">{existing ? 'Edit estimate' : 'Create estimate'}</h2><button type="button" className="soft" onClick={onClose} aria-label="Close">×</button></header>
+        <header><h2 id="est-title">{invoice ? 'New invoice' : existing ? 'Edit estimate' : 'Create estimate'}</h2><button type="button" className="soft" onClick={onClose} aria-label="Close">×</button></header>
         <form onSubmit={submit}>
           <section className="quote-head">
             <div>
@@ -102,12 +105,12 @@ export function EstimateWorkspace({ state, refresh, context, existing, onClose }
                 <label>Delivery address<textarea value={buyer.shipping} onChange={(e) => setBuyer({ ...buyer, shipping: e.target.value })} /></label>
                 <label>GSTIN<input value={buyer.gstin} onChange={(e) => setBuyer({ ...buyer, gstin: e.target.value })} /></label>
                 <label>Document contact<select value={buyer.contact} onChange={(e) => setBuyer({ ...buyer, contact: e.target.value })}><option value="">None</option>{phones.map((p) => <option key={p}>{p}</option>)}</select></label>
-                {state.me.role === 'Admin' && <label>Salesperson<select value={buyer.salesperson} onChange={(e) => setBuyer({ ...buyer, salesperson: e.target.value })}>
+                {(invoice || state.me.role === 'Admin') && <label>Salesperson<select value={buyer.salesperson} onChange={(e) => setBuyer({ ...buyer, salesperson: e.target.value })}>
                   <option value="">Use customer’s assigned salesperson</option>{sellers.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>}
               </div>
             </div>
             <aside className="quote-meta">
-              <dl><div><dt>Estimate no.</dt><dd>{existing?.serial ?? 'Assigned on save'}</dd></div><div><dt>Date</dt><dd>{dateLabel}</dd></div></dl>
+              <dl><div><dt>{invoice ? 'Invoice no.' : 'Estimate no.'}</dt><dd>{existing?.serial ?? 'Assigned on save'}</dd></div><div><dt>Date</dt><dd>{dateLabel}</dd></div></dl>
               <label>Place of supply<input value={placeOfSupply} maxLength={80} placeholder="08-Rajasthan" onChange={(e) => setPlace(e.target.value)} /></label>
             </aside>
           </section>
@@ -148,14 +151,15 @@ export function EstimateWorkspace({ state, refresh, context, existing, onClose }
           <section className="quote-bottom">
             <div>
               <label>Terms and conditions<textarea maxLength={500} value={terms} onChange={(e) => setTerms(e.target.value)} /></label>
-              <label><span><input type="checkbox" checked={finalize} onChange={(e) => setFinalize(e.target.checked)} /> Finalize estimate on save</span></label>
+              {invoice ? <p>This issues a standalone invoice without a linked order. Issued invoices cannot be edited.</p>
+                : <label><span><input type="checkbox" checked={finalize} onChange={(e) => setFinalize(e.target.checked)} /> Finalize estimate on save</span></label>}
             </div>
             <dl className="quote-totals">
               <div><dt>Subtotal</dt><dd>{money(totals.subtotal)}</dd></div><div><dt>Discount</dt><dd>{money(totals.discount)}</dd></div>
               <div><dt>Tax</dt><dd>{money(totals.tax)}</dd></div><div><dt>Total</dt><dd aria-live="polite">{money(totals.subtotal - totals.discount + totals.tax)}</dd></div>
             </dl>
           </section>
-          <div className="form-footer"><button type="submit" disabled={busy}>Save estimate</button><span className="error" role="alert">{error}</span></div>
+          <div className="form-footer"><button type="submit" disabled={busy}>{invoice ? 'Issue invoice' : 'Save estimate'}</button><span className="error" role="alert">{error}</span></div>
         </form>
       </article>
     </dialog>

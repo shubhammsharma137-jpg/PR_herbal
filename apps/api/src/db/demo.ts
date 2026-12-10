@@ -83,6 +83,24 @@ for (const [name, unit, available] of [['60cc HDPE bottles', 'pcs', '4200'], ['P
 }
 await runAs('riya@demo.test', 'payment.record', { customer, amount: '15000', mode: 'UPI', reference: 'UPI-778812', remark: 'Part payment for next lot' });
 
+// A fully paid order taken through production, invoice and dispatch, plus a standalone invoice.
+const arjunId = created.find((u) => u.email === 'arjun@demo.test')!.id;
+const { id: shree } = await run('customer.add', { name: 'Shree Naturals', phone: '9829000003', salesperson: arjunId, billing: 'Plot 22, Sitapura, Jaipur 302022', gstin: '08AAACS1234K1Z2' });
+const { id: shreeEstimate } = await runAs('arjun@demo.test', 'estimate.save', { customer: shree, finalize: true, placeOfSupply: '08-Rajasthan', lines: [
+  { product: giloy, quantity: '300', rate: '84', discount: '0', tax: '12', hsn: '21069099', unit: 'Btl', description: 'Shree Naturals label' }] });
+const { id: shreeOrder } = await runAs('arjun@demo.test', 'order.open', { estimate: shreeEstimate });
+const { id: shreePaid } = await runAs('arjun@demo.test', 'payment.record', { order: shreeOrder, amount: '28224', mode: 'NEFT', reference: 'UTR2026120900456' });
+await runAs('accounts@demo.test', 'payment.review', { id: shreePaid, approve: true });
+await runAs('arjun@demo.test', 'order.confirm', { id: shreeOrder });
+await runAs('arjun@demo.test', 'production.approve', { id: shreeOrder });
+await runAs('production@demo.test', 'production.update', { id: shreeOrder, stage: 'In Progress' });
+await runAs('production@demo.test', 'production.update', { id: shreeOrder, stage: 'Complete' });
+await runAs('accounts@demo.test', 'invoice.issue', { id: shreeOrder });
+const { id: shreeDispatch } = await runAs('accounts@demo.test', 'dispatch.record', { id: shreeOrder, courier: 'Blue Dart', awb: 'BD7781203344' });
+await runAs('arjun@demo.test', 'dispatch.remark', { id: shreeDispatch, remark: 'Customer asked for delivery before noon' });
+await runAs('accounts@demo.test', 'invoice.direct', { customer: shree, placeOfSupply: '08-Rajasthan', lines: [
+  { product: giloy, quantity: '50', rate: '85', tax: '12', hsn: '21069099', unit: 'Btl' }] });
+
 // One stale lead so the recall queue has something to show.
 await db.update(leads).set({ activityAt: new Date(now - 31 * 86_400_000) }).where(sql`${leads.id} = ${ids[5]}`);
 console.log('Demo workspace loaded. Sign in as admin@demo.test (or riya@demo.test, accounts@demo.test …) with password: ' + password);
