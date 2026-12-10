@@ -1,0 +1,7 @@
+# Documents and PDF specifications
+
+Evidence baseline: Sites project version 23, source commit `758aa5c433f96db4cda280418c5432ba6655f1b6`. Paths refer to that revision. Production data and secrets are excluded.
+
+**VERIFIED · supplied references.** `Estimate_PR 26-27 1225_17_11_26.pdf` and `Tax Invoice_PR 26-27 841_17_11_26.pdf` are one-page portrait A4 samples (595.92 × 842.88 pt). Estimate uses Estimate For; invoice uses Bill To. Party blocks include address and GST registration/state. Item tables include sequence, item name, HSN/SAC, quantity, unit, unit price, GST and amount. Samples establish layout intent. They are historical sample PDFs rather than captured output from the current release. Identifying customer data is excluded.
+
+**SOURCE-CONFIRMED.** The generator reuses the 250×185 logo, distinguishes quotation from tax invoice, and lays out seller, buyer/shipping, reference/date, item grid, GST breakup and totals. Estimate terms come from saved snapshot or fallback; old dues and price floors must stay out. Invoice renderer receives current due. Quotes require Final and Admin download; invoices require Admin download. No dedicated order, receipt, dispatch or reports PDF renderer is confirmed. Capture golden PDFs for representative domestic/interstate and multi-page records and compare font, wrapping, tax columns, terms, totals and redaction. Current generated quotation got a synthetic multipage extraction test; current live invoice print fidelity remains UNVERIFIED.

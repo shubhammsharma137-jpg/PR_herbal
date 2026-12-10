@@ -1,0 +1,22 @@
+import type { Ctx } from './context.js';
+import { Rejection } from './errors.js';
+import { createUser, resetPassword, toggleUser } from './users.js';
+
+export type Command = (ctx: Ctx, data: Record<string, unknown>) => Promise<unknown>;
+
+/**
+ * Action catalogue (doc 08 / OpenAPI_Legacy.json). Each slice registers its actions here.
+ * Every handler validates role and object scope itself — the UI is never trusted.
+ */
+export const commands: Record<string, Command> = {
+  'user.create': createUser,
+  'user.toggle': toggleUser,
+  'user.resetPassword': resetPassword,
+};
+
+export async function runCommand(ctx: Ctx, action: unknown, data: unknown) {
+  const handler = typeof action === 'string' && Object.hasOwn(commands, action) ? commands[action] : undefined;
+  if (!handler) throw new Rejection('Unknown operation', 404);
+  const input = data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, unknown> : {};
+  return handler(ctx, input);
+}
