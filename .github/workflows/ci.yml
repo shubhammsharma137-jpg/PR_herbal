@@ -24,6 +24,46 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: crm, POSTGRES_PASSWORD: crm, POSTGRES_DB: crm_e2e }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U crm" --health-interval 5s --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgres://crm:crm@localhost:5432/crm_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @crm/web build
+      - run: pnpm --filter @crm/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @crm/e2e test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: e2e/playwright-report, retention-days: 7 }
+  backup-drill:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: crm, POSTGRES_PASSWORD: crm, POSTGRES_DB: crm }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U crm" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: DATABASE_URL=postgres://crm:crm@localhost:5432/crm pnpm --filter @crm/api seed:demo
+      - run: PG_DOCKER_IMAGE=postgres:16 scripts/restore-drill.sh postgres://crm:crm@localhost:5432/crm postgres://crm:crm@localhost:5432/crm_restore_drill
   docker:
     runs-on: ubuntu-latest
     steps:

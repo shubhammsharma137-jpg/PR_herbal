@@ -17,7 +17,7 @@ await bootstrapOwner(db, process.env);
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = await buildApp({
-  db, origin: config.APP_ORIGIN, sessionSecret: config.SESSION_SECRET,
+  db, origin: config.APP_ORIGIN, sessionSecret: config.SESSION_SECRET, loginRateLimit: config.LOGIN_RATE_LIMIT,
   indiaMartToken: process.env.INDIAMART_WEBHOOK_TOKEN,
   webRoot: config.WEB_ROOT ?? path.resolve(here, '../../web/dist'),
   logger: { level: config.LOG_LEVEL, redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-csrf-token"]'] },

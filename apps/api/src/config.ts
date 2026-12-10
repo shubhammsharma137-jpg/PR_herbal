@@ -8,6 +8,8 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
   WEB_ROOT: z.string().optional(),
+  /** Sign-in attempts per IP per minute (doc 12 rate limiting). */
+  LOGIN_RATE_LIMIT: z.coerce.number().int().min(1).max(10000).default(10),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 });
 
