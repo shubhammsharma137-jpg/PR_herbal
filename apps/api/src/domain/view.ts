@@ -11,6 +11,7 @@ import { mastersView } from './masters.js';
 import { financeView } from './orders.js';
 import { stock } from '../db/schema.js';
 import { missingReport, peopleView } from './people.js';
+import { getCompany } from './company.js';
 import { fulfilmentView } from './fulfilment.js';
 import { adminOrderItems, departmentView, dispatchDeskView } from './departments.js';
 
@@ -30,6 +31,7 @@ export async function view(tx: Tx, actor: Actor, now: number) {
   if (actor.role === 'Admin') {
     result.users = (await tx.select().from(users).orderBy(users.id)).map(publicUser);
     result.audit = await tx.select().from(audit).orderBy(desc(audit.id)).limit(200);
+    result.company = await getCompany(tx);
   }
   if (actor.role === 'Admin' || actor.role === 'Sales') {
     Object.assign(result, await peopleView(tx, actor));

@@ -9,6 +9,7 @@ import type { Db } from '../db/client.js';
 import { transact } from '../db/client.js';
 import { Rejection, requireThat } from '../domain/errors.js';
 import { runCommand } from '../domain/commands.js';
+import { runExport } from '../domain/exports.js';
 import { toActor } from '../domain/context.js';
 import { view } from '../domain/view.js';
 import { changePassword, passwordLogin } from '../auth/login.js';
@@ -164,6 +165,16 @@ export async function buildApp(opts: AppOptions) {
     const actor = toActor(session.user);
     const result = await transact(db, (tx) => runCommand({ tx, actor, now: now() }, body.action, body.data));
     return result ?? { ok: true };
+  });
+
+  // ------------------------------------------------------------------ exports (doc 11, Admin only, audited)
+  app.post('/api/export', async (req, reply) => {
+    const session = await authenticate(req);
+    requireThat(!session.user.mustChangePassword, 'Change your temporary password first', 403);
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const file = await transact(db, (tx) => runExport(tx, toActor(session.user), body, now()));
+    return reply.header('Content-Type', file.contentType)
+      .header('Content-Disposition', 'attachment; filename="' + file.filename + '"').send(file.body);
   });
 
   // ------------------------------------------------------------------ IndiaMART (doc 11)

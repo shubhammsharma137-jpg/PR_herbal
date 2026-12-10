@@ -56,12 +56,31 @@ export interface WorkspaceState {
   notifications: Notice[]; users?: UserRow[]; audit?: AuditRow[]; stages?: string[];
   leads?: Lead[]; recalled?: Lead[]; callRequests?: CallRequest[]; salespeople?: Salesperson[];
   customers?: Customer[]; documentCustomers?: { id: number; name: string }[]; estimates?: Estimate[]; orders?: Order[]; receipts?: Receipt[]; invoices?: Invoice[];
+  company?: Company;
   stock?: StockRow[]; dispatches?: DispatchRow[]; leaves?: Leave[]; reports?: Report[];
   products?: Product[]; packaging?: Packaging[]; prices?: Price[]; boxTypes?: string[];
   productCategories?: Record<string, { unit: string; sizes: number[]; strength?: boolean }>;
 }
 
+/** POST /api/export and save the attachment (Admin). */
+async function download(body: Record<string, unknown>) {
+  const res = await fetch('/api/export', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(body) });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Export failed' }));
+    throw new ApiError(err.error ?? 'Export failed', res.status);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'export';
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return name;
+}
+
+export interface Company { name: string; address: string; gstin: string; stateCode: string; phone: string; email: string; bank: string; footer: string }
+
 export const api = {
+  download,
   authConfig: () => call<{ password: boolean; oidc: boolean }>('/api/auth/config'),
   login: (email: string, password: string) => post<{ csrf: string; mustChangePassword: boolean }>('/api/auth/login', { email, password }),
   logout: () => post<{ ok: true }>('/api/auth/logout', {}),
