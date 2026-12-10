@@ -4,6 +4,7 @@ import { createUser, resetPassword, toggleUser } from './users.js';
 import { addCustomer, assignCustomer, customerAddress, customerContact } from './customers.js';
 import { repeatEstimate, saveEstimate } from './estimates.js';
 import { addPackaging, addProduct, configureProduct, reviewProduct, setPrice, setStock } from './masters.js';
+import { applyCredit, approveProduction, confirmOrder, openOrder, recordPayment, reversePayment, reviewPayment } from './orders.js';
 import { addLead, assignLead, importLeads, logActivity, requestCall, saveStages, setProductRequirement } from './leads.js';
 
 export type Command = (ctx: Ctx, data: Record<string, unknown>) => Promise<unknown>;
@@ -35,6 +36,13 @@ export const commands: Record<string, Command> = {
   'customer.address': customerAddress,
   'estimate.save': saveEstimate,
   'estimate.repeat': repeatEstimate,
+  'order.open': openOrder,
+  'order.confirm': confirmOrder,
+  'payment.record': recordPayment,
+  'payment.review': reviewPayment,
+  'payment.reverse': reversePayment,
+  'payment.applyCredit': applyCredit,
+  'production.approve': approveProduction,
 };
 
 export async function runCommand(ctx: Ctx, action: unknown, data: unknown) {
