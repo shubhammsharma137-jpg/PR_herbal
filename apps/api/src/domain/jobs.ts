@@ -1,16 +1,18 @@
 import { sql } from 'drizzle-orm';
 import { transact, type Db } from '../db/client.js';
 import { leadInactivityJob } from './leads.js';
+import { reportJobs } from './people.js';
 
 /**
  * Scheduled duties (doc 15). Each run is idempotent (notification keys dedupe), and an advisory
- * lock ensures only one API instance runs them at a time. Later slices add report reminders etc.
+ * lock ensures only one API instance runs them at a time.
  */
 export async function runJobs(db: Db, now = Date.now()) {
   return transact(db, async (tx) => {
     const lock = await tx.execute<{ ok: boolean }>(sql`select pg_try_advisory_xact_lock(482731) as ok`);
     if (!lock.rows[0]?.ok) return false;
     await leadInactivityJob(tx, now);
+    await reportJobs(tx, now);
     return true;
   });
 }

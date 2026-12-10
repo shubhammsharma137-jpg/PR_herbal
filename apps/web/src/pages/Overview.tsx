@@ -3,9 +3,12 @@ import { Table } from '../components/ui';
 import { date, money, todayLabel } from '../format';
 import { OrderTable } from './Orders';
 import { DepartmentQueue } from './Departments';
+import { ReportDialog } from './People';
+import { useState } from 'react';
 
 export function Overview({ state, refresh }: { state: WorkspaceState; refresh: () => Promise<unknown> }) {
   const role = state.me.role;
+  const [reporting, setReporting] = useState(false);
   const department = role === 'Designing' || role === 'Production' ? role : null;
   const orders = state.orders ?? [];
   if (department) return (
@@ -22,7 +25,9 @@ export function Overview({ state, refresh }: { state: WorkspaceState; refresh: (
   );
   return (
     <>
-      <section className="hero"><div><h1>Operations overview</h1><p>{todayLabel()} · Jaipur, India</p></div></section>
+      <section className="hero"><div><h1>Operations overview</h1><p>{todayLabel()} · Jaipur, India</p></div>
+        {role === 'Sales' && <div className="actions"><button type="button" onClick={() => setReporting(true)}>Submit daily report</button></div>}</section>
+      {reporting && <ReportDialog state={state} refresh={refresh} onClose={() => setReporting(false)} />}
       <div className="metrics">
         {state.leads && <div className="card"><span>Active leads</span><strong>{state.leads.length}</strong></div>}
         {state.leads && <div className="card"><span>Follow-ups due</span><strong>{state.leads.filter((l) => l.followup && Date.parse(l.followup) < Date.now() + 86_400_000).length}</strong></div>}

@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../src/db/client.js';
 import { audit, customers, dispatches, invoiceLines, invoices, notifications, orders } from '../src/db/schema.js';
-import { as, freshDb, makeUser, T0 } from './helpers.js';
+import { as, freshDb, makeUser } from './helpers.js';
 
 let db: Db; let close: (() => Promise<void>) | undefined;
 beforeEach(async () => { await close?.(); ({ db, close } = await freshDb()); });
@@ -143,7 +143,7 @@ describe('dispatch and delivery (M12)', () => {
     await w.sales.run('dispatch.remark', { id: dispatchId, remark: 'Customer asked for evening delivery' });
     await expect(w.otherSales.run('delivery.confirm', { id })).rejects.toThrow('Record unavailable');
     await expect(w.dispatch.run('delivery.confirm', { id })).rejects.toThrow('Access denied');
-    await w.sales.run('delivery.confirm', { id }, T0 + 86_400_000);
+    await w.sales.run('delivery.confirm', { id });
     expect((await orderRow(id)).status).toBe('Delivered');
     await expect(w.accounts.run('delivery.confirm', { id })).rejects.toThrow('Order must be dispatched');
 

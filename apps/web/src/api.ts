@@ -49,12 +49,14 @@ export interface Receipt { id: number; serial: string; previousReference: string
 export interface DispatchRemark { id: number; remark: string; at: string; by: string }
 export interface DispatchRow { id: number; serial: string; orderId: number; courier: string; awb: string; date: string; override?: string | null; remarks?: DispatchRemark[] }
 export interface Invoice { lines?: DocLine[]; id: number; serial: string; previousReference: string | null; orderId: number | null; customerId: number; salespersonId: number | null; total: number; due: number; details: DocDetails; createdAt: string }
+export interface Leave { id: number; serial: string; userId: number; start: string; end: string; status: 'Pending' | 'Approved' | 'Rejected'; reason: string }
+export interface Report { id: number; serial: string; userId: number; date: string; summary: string; pending: string; counts: Record<string, number> }
 export interface WorkspaceState {
   me: Me; modules: string[]; gate: string | null; csrf: string; mustChangePassword: boolean;
   notifications: Notice[]; users?: UserRow[]; audit?: AuditRow[]; stages?: string[];
   leads?: Lead[]; recalled?: Lead[]; callRequests?: CallRequest[]; salespeople?: Salesperson[];
   customers?: Customer[]; documentCustomers?: { id: number; name: string }[]; estimates?: Estimate[]; orders?: Order[]; receipts?: Receipt[]; invoices?: Invoice[];
-  stock?: StockRow[]; dispatches?: DispatchRow[];
+  stock?: StockRow[]; dispatches?: DispatchRow[]; leaves?: Leave[]; reports?: Report[];
   products?: Product[]; packaging?: Packaging[]; prices?: Price[]; boxTypes?: string[];
   productCategories?: Record<string, { unit: string; sizes: number[]; strength?: boolean }>;
 }

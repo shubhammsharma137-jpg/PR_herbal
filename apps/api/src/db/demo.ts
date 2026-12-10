@@ -8,6 +8,7 @@ import { createDb, createPool, transact } from './client.js';
 import { runMigrations } from './migrate.js';
 import { seedReferenceData } from './seed.js';
 import { leads, users } from './schema.js';
+import { istDate } from '../domain/time.js';
 import { hashPassword } from '../auth/passwords.js';
 import { runCommand } from '../domain/commands.js';
 import { toActor } from '../domain/context.js';
@@ -28,7 +29,7 @@ const people = [
   ['Kavita Jain', 'accounts@demo.test', 'Accounts'], ['Design Desk', 'design@demo.test', 'Designing'],
   ['Production Floor', 'production@demo.test', 'Production'], ['Dispatch Desk', 'dispatch@demo.test', 'Dispatch'],
 ] as const;
-const created = await db.insert(users).values(people.map(([name, email, role]) => ({ name, email, role, passwordHash: hash, reportFrom: '2026-01-01' })))
+const created = await db.insert(users).values(people.map(([name, email, role]) => ({ name, email, role, passwordHash: hash, reportFrom: istDate(Date.now()) })))
   .onConflictDoNothing().returning();
 const admin = toActor(created.find((u) => u.role === 'Admin')!);
 const now = Date.now();
@@ -100,6 +101,11 @@ const { id: shreeDispatch } = await runAs('accounts@demo.test', 'dispatch.record
 await runAs('arjun@demo.test', 'dispatch.remark', { id: shreeDispatch, remark: 'Customer asked for delivery before noon' });
 await runAs('accounts@demo.test', 'invoice.direct', { customer: shree, placeOfSupply: '08-Rajasthan', lines: [
   { product: giloy, quantity: '50', rate: '85', tax: '12', hsn: '21069099', unit: 'Btl' }] });
+
+// People ops: a submitted daily report and a pending leave request for Admin to review.
+await runAs('riya@demo.test', 'report.submit', { summary: 'Confirmed Verma Ayurveda order; production started', pending: 'Follow up on pending UPI receipt' });
+const nextWeek = istDate(Date.now() + 7 * 86_400_000);
+await runAs('arjun@demo.test', 'leave.request', { start: nextWeek, end: nextWeek, reason: 'Family function' });
 
 // One stale lead so the recall queue has something to show.
 await db.update(leads).set({ activityAt: new Date(now - 31 * 86_400_000) }).where(sql`${leads.id} = ${ids[5]}`);

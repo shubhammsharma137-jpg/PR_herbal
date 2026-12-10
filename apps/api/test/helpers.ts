@@ -28,7 +28,7 @@ let cachedHash: string | undefined;
 export async function makeUser(db: Db, role: Role, name = role + ' user', extra: Partial<typeof users.$inferInsert> = {}) {
   cachedHash ??= await hashPassword(PASSWORD);
   const [user] = await db.insert(users).values({
-    name, email: name.toLowerCase().replace(/\W+/g, '.') + '@example.com', role, passwordHash: cachedHash, reportFrom: '2026-01-01', ...extra,
+    name, email: name.toLowerCase().replace(/\W+/g, '.') + '@example.com', role, passwordHash: cachedHash, reportFrom: '2026-12-10', ...extra,
   }).returning();
   return user!;
 }
