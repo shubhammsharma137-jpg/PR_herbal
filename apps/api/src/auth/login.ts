@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { users } from '../db/schema.js';
 import { writeAudit } from '../domain/context.js';
@@ -50,8 +50,18 @@ export async function changePassword(db: Db, userId: number, current: unknown, n
 /** Creates the first Admin from environment on an empty database (replaces legacy owner bootstrap). */
 export async function bootstrapOwner(db: Db, env: NodeJS.ProcessEnv, now = Date.now()) {
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(users) as [{ n: number }];
-  if (n > 0 || !env.CRM_OWNER_EMAIL) return null;
+  if (!env.CRM_OWNER_EMAIL) return null;
   const password = env.CRM_OWNER_PASSWORD;
+  if (n > 0) {
+    // Owner recovery after a legacy import (T10): an existing, active Admin with no credential yet
+    // gets the configured temporary password. Never creates an account and never overwrites one.
+    if (!password) return null;
+    const email = env.CRM_OWNER_EMAIL.trim().toLowerCase();
+    const [owner] = await db.update(users).set({ passwordHash: await hashPassword(checkPasswordPolicy(password)), mustChangePassword: true })
+      .where(and(eq(users.email, email), eq(users.role, 'Admin'), eq(users.active, true), isNull(users.passwordHash), isNull(users.oidcSubject))).returning();
+    if (owner) await writeAudit(db as never, null, 'user.resetPassword', owner.id, now, 'owner recovery');
+    return owner ?? null;
+  }
   const [user] = await db.insert(users).values({
     name: env.CRM_OWNER_NAME || 'P R Herbal Admin', email: env.CRM_OWNER_EMAIL.trim().toLowerCase(), role: 'Admin',
     passwordHash: password ? await hashPassword(checkPasswordPolicy(password)) : null, mustChangePassword: Boolean(password),
