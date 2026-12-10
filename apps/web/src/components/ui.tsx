@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from './toast';
 
-const PENDING = ['Provisional', 'Pending', 'Waiting', 'Hold', 'Draft', 'Disabled'];
+const PENDING = ['Provisional', 'Pending', 'Waiting', 'Hold', 'Draft', 'Disabled', 'Awaiting clearance'];
 export const Pill = ({ value }: { value: string }) => <span className={'pill' + (PENDING.includes(value) ? ' warn' : '')}>{value}</span>;
 
 /** Generic panel table (doc 03 `table`): columns in order, "No records to show." when empty. */

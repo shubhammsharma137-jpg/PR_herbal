@@ -43,16 +43,18 @@ export interface Party { name: string; reference: string; gstin: string; placeOf
 export interface OrderItem { productName: string; bottleName: string | null; boxName: string | null; quantity: number; description?: string }
 export interface StockRow { id: number; name: string; unit: string; available: number }
 /** Department roles receive a reduced projection: fields outside it are absent (doc 12). */
-export interface Order { items?: OrderItem[]; clientName?: string; salespersonName?: string; id: number; serial: string; previousReference: string | null; estimateId: number; customerId: number; salespersonId: number | null; total: number; status: string; production: string; design: string; designSerial: string | null; holdReason: string; paid: number; party: Party; createdAt: string }
+export interface Order { ready?: boolean; items?: OrderItem[]; clientName?: string; salespersonName?: string; id: number; serial: string; previousReference: string | null; estimateId: number; customerId: number; salespersonId: number | null; total: number; status: string; production: string; design: string; designSerial: string | null; holdReason: string; paid: number; party: Party; createdAt: string }
 export interface Allocation { id: number; receiptId: number; invoiceId: number | null; orderId: number | null; amount: number; reversalOf: number | null }
 export interface Receipt { id: number; serial: string; previousReference: string | null; customerId: number; orderId: number | null; amount: number; reference: string; mode: string; date: string; remark: string; status: string; recordedBy: number; reviewReason: string | null; reversalReason: string | null; allocations: Allocation[] }
-export interface Invoice { id: number; serial: string; previousReference: string | null; orderId: number | null; customerId: number; salespersonId: number | null; total: number; due: number; details: DocDetails; createdAt: string }
+export interface DispatchRemark { id: number; remark: string; at: string; by: string }
+export interface DispatchRow { id: number; serial: string; orderId: number; courier: string; awb: string; date: string; override?: string | null; remarks?: DispatchRemark[] }
+export interface Invoice { lines?: DocLine[]; id: number; serial: string; previousReference: string | null; orderId: number | null; customerId: number; salespersonId: number | null; total: number; due: number; details: DocDetails; createdAt: string }
 export interface WorkspaceState {
   me: Me; modules: string[]; gate: string | null; csrf: string; mustChangePassword: boolean;
   notifications: Notice[]; users?: UserRow[]; audit?: AuditRow[]; stages?: string[];
   leads?: Lead[]; recalled?: Lead[]; callRequests?: CallRequest[]; salespeople?: Salesperson[];
   customers?: Customer[]; documentCustomers?: { id: number; name: string }[]; estimates?: Estimate[]; orders?: Order[]; receipts?: Receipt[]; invoices?: Invoice[];
-  stock?: StockRow[];
+  stock?: StockRow[]; dispatches?: DispatchRow[];
   products?: Product[]; packaging?: Packaging[]; prices?: Price[]; boxTypes?: string[];
   productCategories?: Record<string, { unit: string; sizes: number[]; strength?: boolean }>;
 }
