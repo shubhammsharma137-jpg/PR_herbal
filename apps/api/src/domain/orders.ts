@@ -4,7 +4,7 @@
  */
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Tx } from '../db/client.js';
-import { allocations, customers, estimateLines, estimates, invoices, orders, receipts, users } from '../db/schema.js';
+import { allocations, customers, estimates, invoices, orders, receipts, users } from '../db/schema.js';
 import { activeUsersWithRole, allow, notify, writeAudit, type Ctx } from './context.js';
 import { canSeeDocument, findCustomer, owned } from './documents.js';
 import { requireThat } from './errors.js';
@@ -206,10 +206,4 @@ export async function financeView(tx: Tx, actor: Actor) {
     invoices: invoicesOut,
     balances,
   };
-}
-
-/** Order lines for department queues: product snapshot only (doc 12 projections). */
-export async function orderItems(tx: Tx, estimateId: number, withDescription: boolean) {
-  const lines = await tx.select().from(estimateLines).where(eq(estimateLines.estimateId, estimateId)).orderBy(asc(estimateLines.position));
-  return lines.map(({ productName, bottleName, boxName, quantity, description }) => ({ productName, bottleName, boxName, quantity, ...(withDescription ? { description } : {}) }));
 }

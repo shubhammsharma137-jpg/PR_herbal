@@ -2,8 +2,24 @@ import type { WorkspaceState } from '../api';
 import { Table } from '../components/ui';
 import { date, money, todayLabel } from '../format';
 import { OrderTable } from './Orders';
+import { DepartmentQueue } from './Departments';
 
 export function Overview({ state, refresh }: { state: WorkspaceState; refresh: () => Promise<unknown> }) {
+  const role = state.me.role;
+  const department = role === 'Designing' || role === 'Production' ? role : null;
+  const orders = state.orders ?? [];
+  if (department) return (
+    <>
+      <section className="hero"><div><h1>Operations overview</h1><p>{todayLabel()} · Jaipur, India</p></div></section>
+      <div className="metrics">
+        {department === 'Designing'
+          ? <><div className="card"><span>Design tasks</span><strong>{orders.length}</strong></div><div className="card"><span>Labels received</span><strong>{orders.filter((o) => o.design === 'Label Received').length}</strong></div></>
+          : <><div className="card"><span>Production jobs</span><strong>{orders.length}</strong></div><div className="card"><span>On hold</span><strong>{orders.filter((o) => o.production === 'Hold').length}</strong></div></>}
+      </div>
+      <Table title="Recent notifications" headers={['Update', 'Time']} rows={state.notifications.slice(0, 5).map((n) => [n.text, date(n.at)])} />
+      <DepartmentQueue kind={department} state={state} refresh={refresh} />
+    </>
+  );
   return (
     <>
       <section className="hero"><div><h1>Operations overview</h1><p>{todayLabel()} · Jaipur, India</p></div></section>

@@ -7,8 +7,8 @@ Slices follow doc 21. Each slice links requirements (doc 19 IDs), entities, API 
 | 1 | Schema and migrations, ledger/audit invariants, serials, sign-in, sessions, roles, user admin, app shell, Docker, CI | M17, M16 (inbox) | T09 (export denial when exports land), T10 (owner bootstrap), T14 (serial counters) | Done (PR 1) |
 | 2 | Leads: intake, dedup, assignment and round-robin, activities, follow-ups, stages, recall, CSV import, call requests | M02, M03, M04 | T06, T07, T12, T20, T21, T23 | Done (PR 2) |
 | 3 | Customers, contacts and addresses, product/packaging/price masters, estimates (draft/final, price floors, repeat) | M05, M06, M13 | T05, T17, T22 | Done (PR 3) |
-| 4 | Payments ledger (record/review/reverse/apply credit), orders (open/confirm) | M07, M10 | T01, T02, T11, T18 | **In review** |
-| 5 | Designing and Production queues, stock, safe projections | M08, M09 | T03, T15, T19 | Planned |
+| 4 | Payments ledger (record/review/reverse/apply credit), orders (open/confirm) | M07, M10 | T01, T02, T11, T18 | Done (PR 4) |
+| 5 | Designing and Production queues, stock, safe projections | M08, M09 | T03, T15, T19 | **In review** |
 | 6 | Invoices (order and direct), dispatch, delivery | M11, M12 | T04 | Planned |
 | 7 | Daily reports and gate, leave, scheduled IST jobs and notifications | M14, M15, M16 | T08 | Planned |
 | 8 | Estimate/invoice A4 PDFs, Admin exports, legacy data migration tooling | M01, M11 | T13, T16 | Planned |

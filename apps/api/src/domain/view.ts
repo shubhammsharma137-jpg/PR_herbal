@@ -10,6 +10,7 @@ import { estimatesView } from './estimates.js';
 import { mastersView } from './masters.js';
 import { financeView } from './orders.js';
 import { stock } from '../db/schema.js';
+import { adminOrderItems, departmentView, dispatchDeskView } from './departments.js';
 
 /**
  * Role-projected workspace state (doc 12 `view`). Each slice extends this projection;
@@ -40,7 +41,10 @@ export async function view(tx: Tx, actor: Actor, _now: number) {
       return { ...c, paymentTotals: { verified: b.verified, pending: b.pending, credit: b.credit }, dues: b.dues };
     });
     result.customers = actor.role === 'Sales' ? customers.filter((c) => c.ownerId === actor.id) : customers;
-    result.orders = finance.orders;
+    if (actor.role === 'Admin') {
+      const items = await adminOrderItems(tx, finance.orders);
+      result.orders = finance.orders.map((o) => ({ ...o, items: items.get(o.id) ?? [] }));
+    } else result.orders = finance.orders;
     result.receipts = finance.receipts;
     result.invoices = finance.invoices;
     // Sales may see the name of a customer on a document assigned to them even if another Sales owns the account.
@@ -50,5 +54,7 @@ export async function view(tx: Tx, actor: Actor, _now: number) {
     Object.assign(result, await mastersView(tx));
   }
   if (actor.role === 'Admin' || actor.role === 'Production') result.stock = await tx.select().from(stock).orderBy(stock.name);
+  if (actor.role === 'Designing' || actor.role === 'Production') result.orders = await departmentView(tx, actor);
+  if (actor.role === 'Dispatch') Object.assign(result, await dispatchDeskView(tx));
   return result;
 }
