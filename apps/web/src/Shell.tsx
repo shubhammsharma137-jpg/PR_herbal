@@ -15,6 +15,7 @@ import { Payments } from './pages/Payments';
 import { Designing, Production } from './pages/Departments';
 import { Invoices } from './pages/Invoices';
 import { Dispatch } from './pages/Dispatch';
+import { Leave, ReportDialog, Reports } from './pages/People';
 import { ChangePassword } from './pages/ChangePassword';
 import { toast } from './components/toast';
 
@@ -22,6 +23,7 @@ import { toast } from './components/toast';
 export function Shell({ state, refresh, onSignedOut }: { state: WorkspaceState; refresh: () => Promise<unknown>; onSignedOut: () => void }) {
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const location = useLocation();
   const modules = state.modules;
   const current = modules.find((m) => location.pathname === slug(m) || location.pathname.startsWith(slug(m) + '/')) ?? modules[0]!;
@@ -32,7 +34,9 @@ export function Shell({ state, refresh, onSignedOut }: { state: WorkspaceState; 
     return <ChangePassword forced={state.mustChangePassword} onDone={() => { setChanging(false); void refresh(); }} />;
   }
   if (state.gate) {
-    return <section className="panel sign"><h1>Daily sales report required</h1><p>Submit your outstanding report for {state.gate} to open the CRM.</p></section>;
+    return <section className="panel sign"><h1>Daily sales report required</h1><p>Submit your outstanding report for {state.gate} to open the CRM.</p>
+      <div className="actions"><button type="button" onClick={() => setReporting(true)}>Submit report</button><button type="button" className="soft" onClick={() => api.logout().finally(onSignedOut)}>Sign out</button></div>
+      {reporting && <ReportDialog state={state} refresh={refresh} onClose={() => setReporting(false)} />}</section>;
   }
 
   const page = (module: string) => {
@@ -49,6 +53,8 @@ export function Shell({ state, refresh, onSignedOut }: { state: WorkspaceState; 
       case 'Production': return <Production state={state} refresh={refresh} />;
       case 'Invoices': return <Invoices state={state} refresh={refresh} />;
       case 'Dispatch': return <Dispatch state={state} refresh={refresh} />;
+      case 'Reports': return <Reports state={state} refresh={refresh} />;
+      case 'Leave': return <Leave state={state} refresh={refresh} />;
       case 'Masters': return <Masters state={state} refresh={refresh} />;
       case 'Recalled Leads': return <Leads state={state} refresh={refresh} mode="recalled" />;
       case 'Follow-ups': return <Leads state={state} refresh={refresh} mode="followups" />;

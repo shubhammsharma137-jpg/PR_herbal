@@ -7,6 +7,7 @@ import { addPackaging, addProduct, configureProduct, reviewProduct, setPrice, se
 import { applyCredit, approveProduction, confirmOrder, openOrder, recordPayment, reversePayment, reviewPayment } from './orders.js';
 import { updateDesign, updateProduction } from './departments.js';
 import { confirmDelivery, directInvoice, issueInvoice, recordDispatch, remarkDispatch } from './fulfilment.js';
+import { markLeave, missingReport, requestLeave, reviewLeave, submitReport } from './people.js';
 import { addLead, assignLead, importLeads, logActivity, requestCall, saveStages, setProductRequirement } from './leads.js';
 
 export type Command = (ctx: Ctx, data: Record<string, unknown>) => Promise<unknown>;
@@ -52,11 +53,17 @@ export const commands: Record<string, Command> = {
   'dispatch.record': recordDispatch,
   'dispatch.remark': remarkDispatch,
   'delivery.confirm': confirmDelivery,
+  'report.submit': submitReport,
+  'leave.request': requestLeave,
+  'leave.mark': markLeave,
+  'leave.review': reviewLeave,
 };
 
 export async function runCommand(ctx: Ctx, action: unknown, data: unknown) {
   const handler = typeof action === 'string' && Object.hasOwn(commands, action) ? commands[action] : undefined;
   if (!handler) throw new Rejection('Unknown operation', 404);
+  // T08: a Sales user with an outstanding daily report can only submit that report.
+  if (action !== 'report.submit' && await missingReport(ctx.tx, ctx.actor, ctx.now)) throw new Rejection('Submit a missing daily report first', 423);
   const input = data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, unknown> : {};
   return handler(ctx, input);
 }

@@ -106,7 +106,7 @@ describe('scope and activity (M02, M04)', () => {
   });
 
   it('qualifying activity needs a remark and renews the clock; scheduling and stage changes do not', async () => {
-    const s = as(db, await makeUser(db, 'Sales'));
+    const s = as(db, await makeUser(db, 'Sales', 'Sales user', { reportFrom: null })); // not report-gated across days
     const { id } = await s.run('lead.add', lead());
     await expect(s.run('lead.activity', { id, kind: 'Call' })).rejects.toThrow('Remark is required');
     await s.run('lead.activity', { id, kind: 'Schedule follow-up', followup: '2026-12-12T11:00+05:30', stage: 'Connected' }, T0 + DAY_MS);
