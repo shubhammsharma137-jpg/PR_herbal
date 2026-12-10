@@ -12,8 +12,8 @@ Slices follow doc 21. Each slice links requirements (doc 19 IDs), entities, API 
 | 6 | Invoices (order and direct), dispatch, delivery | M11, M12 | T04 | Done (PR 6) |
 | 7 | Daily reports and gate, leave, scheduled IST jobs and notifications | M14, M15, M16 | T08 | Done (PR 7) |
 | 8a | Estimate/invoice A4 PDFs, company profile, Admin exports | M11 | T09, T13 | Done (PR 8) |
-| 8b | Legacy data migration tooling (D1 JSON state → Postgres, serial back-fill) | M01 | T10, T15, T16 | **In review** |
-| 9 | Hardening: Playwright role-by-role acceptance, backup/restore drill, load test, ops runbook | all | doc 18 recommended suite | Planned |
+| 8b | Legacy data migration tooling (D1 JSON state → Postgres, serial back-fill) | M01 | T10, T15, T16 | Done (PR 9) |
+| 9 | Hardening: Playwright role-by-role acceptance, API action matrix, concurrency, backup/restore drill, ops runbook | all | doc 18 recommended suite | **In review** |
 
 ## Deferred, per owner decision of 10 Dec 2026
 

@@ -41,6 +41,16 @@ pnpm test                         # runs against real PostgreSQL with real migra
 pnpm typecheck && pnpm build
 ```
 
+Browser acceptance tests (Playwright) sign in as every role against the demo workspace. They need an **empty** database:
+
+```bash
+createdb crm_e2e && pnpm --filter @crm/web build
+pnpm --filter @crm/e2e exec playwright install chromium   # once
+pnpm --filter @crm/e2e test:e2e                           # E2E_DATABASE_URL overrides the default
+```
+
+Backups: `scripts/backup.sh`, `scripts/restore.sh` and `scripts/restore-drill.sh` (CI runs the drill on every PR). See [docs/RUNBOOK.md](docs/RUNBOOK.md) for operations.
+
 ## Guarantees enforced in the database
 
 - Money is integer paise, never floating point.

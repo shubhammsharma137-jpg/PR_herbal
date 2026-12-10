@@ -31,6 +31,9 @@ export async function transact<T>(db: Db, work: (tx: Tx) => Promise<T>): Promise
         await new Promise((r) => setTimeout(r, 5 + Math.random() * 20 * (attempt + 1)));
         continue;
       }
+      // Malformed client input that reached SQL (e.g. a non-numeric id, an unknown enum value,
+      // an id that does not exist): the transaction rolled back; answer 422, not a server fault.
+      if (code && (code.startsWith('22') || code === '23503')) throw new Rejection(code === '23503' ? 'Referenced record unavailable' : 'Invalid request data', 422);
       throw error;
     }
   }
