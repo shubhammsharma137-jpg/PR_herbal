@@ -10,8 +10,9 @@ Slices follow doc 21. Each slice links requirements (doc 19 IDs), entities, API 
 | 4 | Payments ledger (record/review/reverse/apply credit), orders (open/confirm) | M07, M10 | T01, T02, T11, T18 | Done (PR 4) |
 | 5 | Designing and Production queues, stock, safe projections | M08, M09 | T03, T15, T19 | Done (PR 5) |
 | 6 | Invoices (order and direct), dispatch, delivery | M11, M12 | T04 | Done (PR 6) |
-| 7 | Daily reports and gate, leave, scheduled IST jobs and notifications | M14, M15, M16 | T08 | **In review** |
-| 8 | Estimate/invoice A4 PDFs, Admin exports, legacy data migration tooling | M01, M11 | T13, T16 | Planned |
+| 7 | Daily reports and gate, leave, scheduled IST jobs and notifications | M14, M15, M16 | T08 | Done (PR 7) |
+| 8a | Estimate/invoice A4 PDFs, company profile, Admin exports | M11 | T09, T13 | **In review** |
+| 8b | Legacy data migration tooling (D1 JSON state → Postgres, serial back-fill) | M01 | T15, T16 | Planned |
 | 9 | Hardening: Playwright role-by-role acceptance, backup/restore drill, load test, ops runbook | all | doc 18 recommended suite | Planned |
 
 ## Deferred, per owner decision of 10 Dec 2026

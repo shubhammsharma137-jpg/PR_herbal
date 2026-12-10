@@ -8,6 +8,7 @@ import { applyCredit, approveProduction, confirmOrder, openOrder, recordPayment,
 import { updateDesign, updateProduction } from './departments.js';
 import { confirmDelivery, directInvoice, issueInvoice, recordDispatch, remarkDispatch } from './fulfilment.js';
 import { markLeave, missingReport, requestLeave, reviewLeave, submitReport } from './people.js';
+import { saveCompany } from './company.js';
 import { addLead, assignLead, importLeads, logActivity, requestCall, saveStages, setProductRequirement } from './leads.js';
 
 export type Command = (ctx: Ctx, data: Record<string, unknown>) => Promise<unknown>;
@@ -57,6 +58,7 @@ export const commands: Record<string, Command> = {
   'leave.request': requestLeave,
   'leave.mark': markLeave,
   'leave.review': reviewLeave,
+  'company.save': saveCompany,
 };
 
 export async function runCommand(ctx: Ctx, action: unknown, data: unknown) {

@@ -21,6 +21,8 @@ export function Estimates({ state, refresh }: { state: WorkspaceState; refresh: 
           {e.status === 'Draft' && canQuote && <button type="button" className="soft" onClick={() => setOpen({ existing: e, context: { customer: e.customerId } })}>Edit</button>}
           {e.status === 'Final' && canQuote && !(state.orders ?? []).some((o) => o.estimateId === e.id) && <button type="button" className="soft"
             onClick={() => api.command('order.open', { estimate: e.id }).then(refresh).then(() => toast('Provisional order opened'), (err) => toast((err as Error).message))}>Open order</button>}
+          {e.status === 'Final' && state.me.role === 'Admin' && <button type="button" className="soft"
+            onClick={() => api.download({ estimate: e.id }).then((n) => toast('Downloaded ' + n), (err) => toast((err as Error).message))}>Download PDF</button>}
         </div>,
       ])} />
     {open && <EstimateWorkspace state={state} refresh={refresh} context={open.context} existing={open.existing} onClose={() => setOpen(null)} />}

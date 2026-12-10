@@ -26,6 +26,7 @@ export function Invoices({ state, refresh }: { state: WorkspaceState; refresh: (
         (i.lines ?? []).map((l, n) => <div key={n}>{l.quantity} × {l.productName}</div>),
         money(i.total), money(i.due),
         <div className="actions">
+          {role === 'Admin' && <button type="button" className="soft" onClick={() => api.download({ invoice: i.id }).then((n) => toast('Downloaded ' + n), (e) => toast((e as Error).message))}>Download invoice PDF</button>}
           {(role === 'Admin' || role === 'Sales') && ownsCustomer(i.customerId) && <button type="button" className="soft" onClick={() => repeat(i.id)}>Repeat estimate</button>}
         </div>,
       ])} />
